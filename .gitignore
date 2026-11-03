@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+*.DotSettings.user
+
+# Env / secrets
+.env
+.env.local
+appsettings.*.local.json
+
+# Docker
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
