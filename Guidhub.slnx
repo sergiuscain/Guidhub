@@ -17,6 +17,12 @@
     <Project Path="src/Geography/Guidhub.Modules.Geography.Domain/Guidhub.Modules.Geography.Domain.csproj" Id="9d488f7d-c6af-4ab4-9f7f-f560efac5a5f" />
     <Project Path="src/Geography/Guidhub.Modules.Geography.Infrastructure/Guidhub.Modules.Geography.Infrastructure.csproj" Id="0462da54-be4c-493a-873c-705d3670c6eb" />
   </Folder>
+  <Folder Name="/Payments/">
+    <Project Path="src/Payments/Guidhub.Modules.Payments.Api/Guidhub.Modules.Payments.Api.csproj" Id="2084539a-d7bc-4069-a515-1b854aeaa669" />
+    <Project Path="src/Payments/Guidhub.Modules.Payments.Application/Guidhub.Modules.Payments.Application.csproj" Id="b30b57fe-d8d6-4e4e-9ca9-9154b6b967ad" />
+    <Project Path="src/Payments/Guidhub.Modules.Payments.Domain/Guidhub.Modules.Payments.Domain.csproj" Id="1c1f0829-07c3-4b33-b18f-1fbee5901d5a" />
+    <Project Path="src/Payments/Guidhub.Modules.Payments.Infrastructure/Guidhub.Modules.Payments.Infrastructure.csproj" Id="02d28af4-c671-4ba7-8e52-046cd7add28e" />
+  </Folder>
   <Folder Name="/Slots/">
     <Project Path="src/Slots/Guidhub.Modules.Slots.Api/Guidhub.Modules.Slots.Api.csproj" Id="dbb8f336-66bf-4669-ae2f-bd4fab6642fe" />
     <Project Path="src/Slots/Guidhub.Modules.Slots.Application/Guidhub.Modules.Slots.Application.csproj" Id="51dc28a0-c637-4f70-9667-a7f9e1c32e43" />
