@@ -11,5 +11,11 @@
     <Project Path="src/Geography/Guidhub.Modules.Geography.Domain/Guidhub.Modules.Geography.Domain.csproj" Id="9d488f7d-c6af-4ab4-9f7f-f560efac5a5f" />
     <Project Path="src/Geography/Guidhub.Modules.Geography.Infrastructure/Guidhub.Modules.Geography.Infrastructure.csproj" Id="0462da54-be4c-493a-873c-705d3670c6eb" />
   </Folder>
+  <Folder Name="/Tours/">
+    <Project Path="src/Tours/Guidhub.Modules.Tours.Api/Guidhub.Modules.Tours.Api.csproj" Id="9087ffd3-07e7-4820-9b6c-c7e683e5dd6a" />
+    <Project Path="src/Tours/Guidhub.Modules.Tours.Application/Guidhub.Modules.Tours.Application.csproj" Id="93b8b87b-79a5-4762-888c-09e375d74132" />
+    <Project Path="src/Tours/Guidhub.Modules.Tours.Domain/Guidhub.Modules.Tours.Domain.csproj" Id="90f8db42-7883-444f-907e-bdcf8a9375ce" />
+    <Project Path="src/Tours/Guidhub.Modules.Tours.Infrastructure/Guidhub.Modules.Tours.Infrastructure.csproj" Id="f03a5bf0-40e6-43ea-911f-29e148eb4535" />
+  </Folder>
   <Project Path="src/Guidhub.Shared/Guidhub.Shared.csproj" Id="49bff700-5120-4d75-a1ed-f8b3b2231b8c" />
 </Solution>
