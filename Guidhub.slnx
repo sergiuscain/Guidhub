@@ -5,6 +5,12 @@
     <Project Path="src/Accounts/Guidhub.Modules.Accounts.Domain/Guidhub.Modules.Accounts.Domain.csproj" Id="6e57a0bc-a07c-4c48-87c5-b1cfd9b6945f" />
     <Project Path="src/Accounts/Guidhub.Modules.Accounts.Infrastructure/Guidhub.Modules.Accounts.Infrastructure.csproj" Id="0b2ab9a1-4ff5-471b-8e8f-f4aed85f1640" />
   </Folder>
+  <Folder Name="/Bookings/">
+    <Project Path="src/Bookings/Guidhub.Modules.Bookings.Api/Guidhub.Modules.Bookings.Api.csproj" Id="d1ebd1ae-2abf-4d51-8815-bc077c3bda04" />
+    <Project Path="src/Bookings/Guidhub.Modules.Bookings.Application/Guidhub.Modules.Bookings.Application.csproj" Id="d5e99f7f-700c-4697-94fd-1d3752a18d5f" />
+    <Project Path="src/Bookings/Guidhub.Modules.Bookings.Domain/Guidhub.Modules.Bookings.Domain.csproj" Id="263af05f-c29d-4ffb-b873-13b6848bf2f6" />
+    <Project Path="src/Bookings/Guidhub.Modules.Bookings.Infrastructure/Guidhub.Modules.Bookings.Infrastructure.csproj" Id="c7398224-dbac-402f-bfbb-e1324948f51f" />
+  </Folder>
   <Folder Name="/Geography/">
     <Project Path="src/Geography/Guidhub.Modules.Geography.Api/Guidhub.Modules.Geography.Api.csproj" Id="d67840be-fb08-4ec9-ac83-2dfcc9d54f30" />
     <Project Path="src/Geography/Guidhub.Modules.Geography.Application/Guidhub.Modules.Geography.Application.csproj" Id="bd9fbdde-1f0f-4212-85ad-046cc9036d82" />
