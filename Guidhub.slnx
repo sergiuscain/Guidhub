@@ -5,6 +5,12 @@
     <Project Path="src/Accounts/Guidhub.Modules.Accounts.Domain/Guidhub.Modules.Accounts.Domain.csproj" Id="6e57a0bc-a07c-4c48-87c5-b1cfd9b6945f" />
     <Project Path="src/Accounts/Guidhub.Modules.Accounts.Infrastructure/Guidhub.Modules.Accounts.Infrastructure.csproj" Id="0b2ab9a1-4ff5-471b-8e8f-f4aed85f1640" />
   </Folder>
+  <Folder Name="/Admin/">
+    <Project Path="src/Admin/Guidhub.Modules.Admin.Api/Guidhub.Modules.Admin.Api.csproj" Id="cd53693e-88b8-419b-8c0a-b4685a78c92e" />
+    <Project Path="src/Admin/Guidhub.Modules.Admin.Application/Guidhub.Modules.Admin.Application.csproj" Id="6708f5aa-2aec-434c-ba79-4483b5877a4a" />
+    <Project Path="src/Admin/Guidhub.Modules.Admin.Domain/Guidhub.Modules.Admin.Domain.csproj" Id="1d38333e-ce71-40a1-90c6-651f21924a60" />
+    <Project Path="src/Admin/Guidhub.Modules.Admin.Infrastructure/Guidhub.Modules.Admin.Infrastructure.csproj" Id="0a40f36a-030d-4c7a-b8fb-f40f5fcfb5b5" />
+  </Folder>
   <Folder Name="/Bookings/">
     <Project Path="src/Bookings/Guidhub.Modules.Bookings.Api/Guidhub.Modules.Bookings.Api.csproj" Id="d1ebd1ae-2abf-4d51-8815-bc077c3bda04" />
     <Project Path="src/Bookings/Guidhub.Modules.Bookings.Application/Guidhub.Modules.Bookings.Application.csproj" Id="d5e99f7f-700c-4697-94fd-1d3752a18d5f" />
