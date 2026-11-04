@@ -1,34 +1,29 @@
-# ERD v0.2 — Guidhub
+# ERD v1.0 — Guidhub
 
 ## Статус
-Draft v0.2 — учтены ответы на OQ-21…OQ-31.
+Final v1.0 — все открытые вопросы закрыты.
 
 ## Дата
 2026-11-04
 
 ## Важное архитектурное следствие: database-per-module
 
-Мы выбрали database-per-module. Это значит:
-
-1. **Между модулями нет FK.** `Bookings` не может иметь `FOREIGN KEY` на `Users` или `Slots`, потому что они в других БД.
-2. **Ссылки между модулями — только по ID** (обычные колонки, без FK).
-3. **Согласованность** — через MediatR-события (in-process) + идемпотентные обработчики. Транзакций между модулями нет.
-4. **Каждый модуль — свой `DbContext` и своя БД.**
-5. **Отчёты, которым нужны данные из нескольких модулей**, — либо через read-model (проекция), либо через API-композицию в `Admin`. В MVP — минимально, через запросы в `Admin`-модуле с JOIN по ID (в памяти, не в SQL).
-
-Это дороже в разработке, чем один DbContext, но соответствует выбранной архитектуре.
+1. **Между модулями нет FK.** Ссылки — только по ID (обычные колонки).
+2. **Согласованность** — через MediatR-события (in-process) + идемпотентные обработчики. Транзакций между модулями нет.
+3. **Каждый модуль — свой `DbContext` и своя БД.**
+4. **Отчёты по нескольким модулям** — через read-model или API-композицию в `Admin` (JOIN по ID в памяти).
 
 ## Карта модулей и их сущностей
 
 | Модуль | Сущности | БД |
 |---|---|---|
-| `Accounts` (бывш. Guides) | `Users`, `Roles`, `UserRoles`, `Guides`, `UserChildren` | `guidhub_accounts` |
+| `Accounts` | `Users`, `Roles`, `UserRoles`, `Guides`, `UserChildren` | `guidhub_accounts` |
 | `Geography` | `Countries`, `Cities`, `Locations`, `CityChangeRequests` | `guidhub_geography` |
 | `Tours` | `Events`, `EventPhotos` | `guidhub_tours` |
 | `Slots` | `Slots` | `guidhub_slots` |
 | `Bookings` | `Bookings`, `BookingChildren` | `guidhub_bookings` |
 | `Payments` | `Payments` | `guidhub_payments` |
-| `Notifications` | `NotificationLog` (заглушка в MVP) | `guidhub_notifications` |
+| `Notifications` | `NotificationLog` | `guidhub_notifications` |
 | `Admin` | `AuditLogs` | `guidhub_admin` |
 
 **Терминология:** гид — это **роль** (`Guide`), а не отдельный тип аккаунта. Модуль `Accounts` отвечает за всех пользователей.
@@ -38,51 +33,47 @@ Draft v0.2 — учтены ответы на OQ-21…OQ-31.
 ### Модуль `Accounts`
 
 #### `Users`
-Пользователь системы. Один аккаунт на человека.
 
-| Поле | Тип (черновик) | Обязательно | Комментарий |
+| Поле | Тип | Обязательно | Комментарий |
 |---|---|---|---|
 | `Id` | `Guid` (PK) | Да | |
-| `TelegramId` | `long` | Да | Уникальный. Из Telegram Login Widget. |
+| `TelegramId` | `long` | Да | Unique. Из Telegram Login Widget. |
 | `TelegramUsername` | `string?` | Нет | Может меняться в TG. Не ключ. |
-| `Username` | `string` | Да | Уникальный. По умолчанию = TG username, можно менять. Ссылка `/u/{username}`. |
+| `Username` | `string` | Да | Unique. По умолчанию = TG username, можно менять. Ссылка `/u/{username}`. |
 | `FirstName` | `string` | Да | Из TG. |
 | `LastName` | `string?` | Нет | Из TG. |
 | `MiddleName` | `string?` | Нет | Вводит пользователь. |
 | `FullName` | `string` | Да | Для сверки с паспортом. |
-| `Phone` | `string` | Да | Обязателен. |
+| `Phone` | `string` | Да | Обязателен в профиле (OQ-37). |
 | `Email` | `string?` | Нет | Опционально. Не для входа. |
 | `PhotoUrl` | `string?` | Нет | |
 | `DateOfBirth` | `DateOnly?` | Нет | |
-| `BloodType` | `string?` | Нет | Группа крови. |
-| `EmergencyContacts` | `jsonb?` | Нет | Контакты родственников (имя, телефон, кем является). |
+| `BloodType` | `string?` | Нет | |
+| `EmergencyContacts` | `jsonb?` | Нет | Контакты родственников. |
 | `IsProfilePublic` | `bool` | Да | По умолчанию `true`. |
 | `Status` | `enum` | Да | `Active`, `Deactivated`, `PendingDeletion`, `Blocked`. |
 | `BlockReason` | `string?` | Нет | |
 | `BlockedAt` | `DateTime?` | Нет | |
-| `BlockedBy` | `Guid?` | Нет | ID админа/модератора. |
+| `BlockedBy` | `Guid?` | Нет | |
 | `CreatedAt` | `DateTime` | Да | |
 | `UpdatedAt` | `DateTime` | Да | |
 | `DeletedAt` | `DateTime?` | Нет | Soft-delete. |
-| `DeletionInitiator` | `enum?` | Нет | `Self`, `Admin`, `Moderator`. Влияет на право восстановления (OQ-20). |
+| `DeletionInitiator` | `enum?` | Нет | `Self`, `Admin`, `Moderator`. |
 
 **Индексы:** `TelegramId` (unique), `Username` (unique), `Status`, `DeletedAt`.
 
-**Правила:**
-- `DeletedAt` установлен → `Status = PendingDeletion`. Hangfire удаляет физически через 30 дней.
-- Восстановление: `DeletionInitiator = Self` — только сам пользователь; `Admin`/`Moderator` — только админ/модератор.
+**Правила:** `DeletedAt` → `Status = PendingDeletion`; физическое удаление через 30 дней (Hangfire). Восстановление: `Self` — только сам пользователь; `Admin`/`Moderator` — только админ/модератор.
 
 #### `Roles`
-Справочник ролей. Seed миграцией.
+Seed миграцией: `User`, `Guide`, `Moderator`, `Admin`.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `int` (PK) | |
-| `Name` | `string` | `User`, `Guide`, `Moderator`, `Admin`. Unique. |
+| `Name` | `string` | Unique. |
 | `DisplayName` | `string` | Для UI. |
 
 #### `UserRoles`
-Many-to-many. Пользователь может быть и `User`, и `Guide`.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -90,7 +81,7 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | `RoleId` | `int` (FK → Roles) | |
 | `AssignedAt` | `DateTime` | |
 
-**PK:** составной (`UserId`, `RoleId`).
+**PK:** (`UserId`, `RoleId`).
 
 #### `Guides`
 Профиль гида. 1:1 с `Users` (только для пользователей с ролью `Guide`).
@@ -99,8 +90,8 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 |---|---|---|---|
 | `Id` | `Guid` (PK) | Да | Отдельный от `UserId`. |
 | `UserId` | `Guid` (FK → Users) | Да | Unique. |
-| `Bio` | `string?` | Нет | Описание гида. |
-| `PaymentDetails` | `string` | Да | Свободный текст: куда переводить деньги (СБП/карта/реквизиты). |
+| `Bio` | `string?` | Нет | |
+| `PaymentDetails` | `string` | Да | Свободный текст: куда переводить деньги (OQ-22). |
 | `Status` | `enum` | Да | `Active`, `Suspended`. |
 | `SuspendedReason` | `string?` | Нет | |
 | `SuspendedAt` | `DateTime?` | Нет | |
@@ -111,7 +102,7 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 **Индексы:** `UserId` (unique), `Status`.
 
 #### `UserChildren`
-Дети в профиле — **шаблон** для переиспользования при записи.
+Шаблон детей в профиле (OQ-23).
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -128,11 +119,11 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `int` (PK) | |
-| `Name` | `string` | «Россия». |
+| `Name` | `string` | |
 | `Code` | `string` | ISO 3166-1 alpha-2. Unique. |
 | `IsActive` | `bool` | |
 
-Seed миграцией. Гиды не создают страны.
+Seed миграцией.
 
 #### `Cities`
 
@@ -140,7 +131,7 @@ Seed миграцией. Гиды не создают страны.
 |---|---|---|
 | `Id` | `int` (PK) | |
 | `CountryId` | `int` (FK → Countries) | |
-| `Name` | `string` | «Москва». |
+| `Name` | `string` | |
 | `NormalizedName` | `string` | Lowercase, без пробелов. |
 | `IsActive` | `bool` | |
 | `CreatedAt` | `DateTime` | |
@@ -153,17 +144,16 @@ Seed миграцией. Гиды не создают страны.
 |---|---|---|
 | `Id` | `Guid` (PK) | |
 | `CityId` | `int` (FK → Cities) | |
-| `Name` | `string` | «Язык Тролля». |
-| `NormalizedName` | `string` | Для подсветки дублей. |
+| `Name` | `string` | |
+| `NormalizedName` | `string` | |
 | `Description` | `string?` | |
-| `CreatedByUserId` | `Guid?` | Кто создал (гид). |
-| `IsActive` | `bool` | Soft-delete. |
+| `CreatedByUserId` | `Guid?` | |
+| `IsActive` | `bool` | Soft-delete (OQ-24). |
 | `CreatedAt` | `DateTime` | |
 
-**Уникальный индекс:** (`CityId`, `NormalizedName`) `WHERE IsActive = true` — частичный индекс, чтобы можно было «удалить» (деактивировать) и создать заново.
+**Частичный уникальный индекс:** (`CityId`, `NormalizedName`) `WHERE IsActive = true`.
 
 #### `CityChangeRequests`
-Заявки на новые города.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -180,7 +170,7 @@ Seed миграцией. Гиды не создают страны.
 
 ### Модуль `Tours`
 
-#### `Events` (мероприятия)
+#### `Events`
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -192,11 +182,11 @@ Seed миграцией. Гиды не создают страны.
 | `Title` | `string` | |
 | `Description` | `string` | |
 | `Price` | `decimal` | |
-| `Currency` | `string` | `RUB` в MVP. Поле на будущее. |
-| `DeparturePoint` | `string` | Место отбытия (текст). |
+| `Currency` | `string` | `RUB` в MVP (OQ-25). |
+| `DeparturePoint` | `string` | |
 | `DurationMinutes` | `int?` | |
-| `CoverPhotoUrl` | `string?` | Обложка. |
-| `Status` | `enum` | `Draft` (по умолчанию), `Published`, `Archived`. |
+| `CoverPhotoUrl` | `string?` | |
+| `Status` | `enum` | `Draft` (default), `Published`, `Archived`. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 | `DeletedAt` | `DateTime?` | Soft-delete. |
@@ -204,17 +194,15 @@ Seed миграцией. Гиды не создают страны.
 **Индексы:** `GuideId`, `CityId`, `Status`, `DeletedAt`.
 
 #### `EventPhotos`
-Галерея (до 5 фото). Обложка — отдельное поле в `Events`.
+До 5 фото на `Event` (проверка в Application). Обложка — в `Events.CoverPhotoUrl`.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `EventId` | `Guid` (FK → Events) | |
+| `EventId` | `Guid` (FK → Events, `ON DELETE CASCADE`) | OQ-33. |
 | `Url` | `string` | |
 | `SortOrder` | `int` | |
 | `CreatedAt` | `DateTime` | |
-
-**Ограничение:** не больше 5 на `EventId` (проверка в Application).
 
 ### Модуль `Slots`
 
@@ -227,19 +215,17 @@ Seed миграцией. Гиды не создают страны.
 | `GuideId` | `Guid` | Денормализация. |
 | `StartsAt` | `DateTime` | |
 | `Capacity` | `int` | |
-| `BookedCount` | `int` | Денормализация. Обновляется событиями из Bookings + ежедневная сверка Hangfire. |
+| `BookedCount` | `int` | Денормализация (OQ-27). Обновляется событиями + ежедневная сверка Hangfire (алерт в `AuditLogs`, без автоправки в MVP). |
 | `Status` | `enum` | `Active`, `Full`, `Past`, `Cancelled`. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 
 **Индексы:** `EventId`, `GuideId`, `StartsAt`, `Status`.
 
-> **Решение по OQ-27:** `BookedCount` денормализуем (быстро для UI). Обновляется через MediatR-события `BookingCreated` / `BookingCancelled`. Раз в сутки Hangfire пересчитывает по `Bookings` и логирует расхождения (не правит автоматически в MVP — только алерт в лог/`AuditLogs`).
-
 ### Модуль `Bookings`
 
 #### `Bookings`
-Запись клиента на слот. **Статуса оплаты здесь нет** — он в `Payments`. Здесь только состояние записи.
+Запись клиента на слот. Статуса оплаты здесь **нет** — он в `Payments` (OQ-26).
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -250,9 +236,9 @@ Seed миграцией. Гиды не создают страны.
 | `ClientUserId` | `Guid` | Без FK. |
 | `AdultsCount` | `int` | |
 | `ChildrenCount` | `int` | |
-| `Phone` | `string` | Контакт на момент записи. |
+| `Phone` | `string` | Подставляется из профиля, можно изменить для записи (OQ-37). |
 | `Comment` | `string?` | |
-| `IsCancelled` | `bool` | `true` — запись отменена (гидом или клиентом). |
+| `IsCancelled` | `bool` | Флаг отмены записи. |
 | `CancelledAt` | `DateTime?` | |
 | `CancelledBy` | `enum?` | `Client`, `Guide`, `SlotCancelled`, `Admin`. |
 | `CreatedAt` | `DateTime` | |
@@ -260,23 +246,18 @@ Seed миграцией. Гиды не создают страны.
 
 **Индексы:** `SlotId`, `ClientUserId`, `GuideId`, `IsCancelled`.
 
-> **Решение по OQ-26 (без дублирования):**
-> - `Bookings` **не хранит** `Status` оплаты. Единственный источник — `Payments.Status`.
-> - «Запись отменена» — это `Bookings.IsCancelled = true` (флаг, не статус). Причина — `CancelledBy`.
-> - «Живая запись» — `IsCancelled = false`. Статус оплаты (ожидает / оплачено / подтверждено / возврат / оплата на месте) UI берёт из `Payments`.
-> - Чтобы UI не делал два запроса — `Bookings` API может возвращать композитный DTO, куда `Payments`-данные подмешиваются через MediatR-запрос (in-process). Или фронт делает два запроса — решаем в API Contract.
-> - **Почему так:** нет дублирования статусов, нет рассинхрона. Минус — композиция в API. Плюс — единственный источник истины.
+**OQ-32 (решение):** `Bookings.IsCancelled` — флаг записи. `Payments` при отмене **не затирает** факт оплаты. Детали — в разделе `Payments`.
 
 #### `BookingChildren`
-Состав поездки — **каждый раз заново** при записи (по OQ-19).
+Состав поездки — каждый раз заново (OQ-19).
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `BookingId` | `Guid` (FK → Bookings) | Внутри модуля — FK можно. |
+| `BookingId` | `Guid` (FK → Bookings, `ON DELETE CASCADE`) | |
 | `FullName` | `string` | |
 | `DateOfBirth` | `DateOnly?` | |
-| `SourceUserChildId` | `Guid?` | Если добавлен из профиля — ссылка на `UserChildren` (без FK, другой модуль). Для трассировки, не для JOIN. |
+| `SourceUserChildId` | `Guid?` | Ссылка на `UserChildren` (без FK). Для трассировки. |
 | `CreatedAt` | `DateTime` | |
 
 ### Модуль `Payments`
@@ -290,27 +271,36 @@ Seed миграцией. Гиды не создают страны.
 | `Amount` | `decimal` | |
 | `Currency` | `string` | `RUB`. |
 | `Status` | `enum` | `PendingPayment`, `Paid`, `Confirmed`, `PaidLocally`, `Cancelled`, `Refunded`. |
-| `ClientMarkedPaidAt` | `DateTime?` | Когда клиент нажал «Оплатил». |
-| `GuideConfirmedAt` | `DateTime?` | Когда гид подтвердил. |
-| `ConfirmedByUserId` | `Guid?` | Кто подтвердил (гид или админ). |
+| `ClientMarkedPaidAt` | `DateTime?` | |
+| `GuideConfirmedAt` | `DateTime?` | |
+| `ConfirmedByUserId` | `Guid?` | Гид или админ. |
+| `IsCancelled` | `bool` | Флаг отмены платежа (OQ-32). |
+| `CancelledAt` | `DateTime?` | |
 | `RefundedAt` | `DateTime?` | |
-| `RefundedMarkedBy` | `enum?` | `Client`, `Moderator`, `Admin` (по OQ-16). |
+| `RefundedMarkedBy` | `enum?` | `Client`, `Moderator`, `Admin` (OQ-16). |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 
-**Индексы:** `BookingId` (unique), `Status`.
+**Индексы:** `BookingId` (unique), `Status`, `IsCancelled`.
 
-> **История статусов** — пост-MVP (`PaymentStatusHistory`). В MVP — один `Payment`, статус меняется, кто/когда — в полях выше. Полная история — в `AuditLogs` (если действие совершил админ/модератор).
+**OQ-32 — правило статусов (финальное):**
+- `PendingPayment` — ожидает оплаты. Запись отменена до оплаты → `Status = Cancelled`, `IsCancelled = true`.
+- `Paid` — клиент заявил оплату. Запись отменена после `Paid` → **статус остаётся `Paid`**, ставится `IsCancelled = true` + `CancelledAt`. Факт заявления об оплате сохранён.
+- `Confirmed` — гид подтвердил. Отмена после `Confirmed` → **статус остаётся `Confirmed`**, `IsCancelled = true`, `CancelledAt`. Факт подтверждения сохранён.
+- `PaidLocally` — ставится **системой автоматически** при создании `Payment` для мероприятия без предоплаты (OQ-36). Отмена → `IsCancelled = true`.
+- `Refunded` — ставит клиент (или модератор/админ по OQ-16). Это **отдельный статус**, не флаг: означает «клиент заявил, что получил возврат». Может ставиться поверх `Confirmed`/`Paid` при `IsCancelled = true`. Если клиент поставил `Refunded`, а гид не согласен — жалоба админу, разбор через `AuditLogs` (OQ-35).
+
+**История статусов** — пост-MVP (`PaymentStatusHistory`).
 
 ### Модуль `Notifications`
 
 #### `NotificationLog`
-Заглушка в MVP (реальные TG-уведомления — пост-MVP).
+Заглушка в MVP.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `UserId` | `Guid` | Кому. |
+| `UserId` | `Guid` | Без FK. |
 | `Type` | `string` | `BookingCreated`, `PaymentMarkedPaid`, `BookingCancelled`, ... |
 | `Payload` | `jsonb` | |
 | `Channel` | `string` | `Log` в MVP. |
@@ -321,16 +311,91 @@ Seed миграцией. Гиды не создают страны.
 ### Модуль `Admin`
 
 #### `AuditLogs`
-Минимальный аудит (OQ-29 — да, в MVP).
+Только действия админ/модератора (OQ-34).
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `ActorUserId` | `Guid` | Кто. |
-| `Action` | `string` | `BlockUser`, `UnblockUser`, `ConfirmPayment`, `MarkRefunded`, `SuspendGuide`, ... |
-| `EntityType` | `string` | `User`, `Booking`, `Payment`, `Guide`, ... |
+| `ActorUserId` | `Guid` | Без FK. |
+| `Action` | `string` | `BlockUser`, `UnblockUser`, `ConfirmPayment`, `MarkRefunded`, `SuspendGuide`, `BookingCountMismatch`, ... |
+| `EntityType` | `string` | `User`, `Booking`, `Payment`, `Guide`, `Slot`. |
 | `EntityId` | `Guid` | |
-| `Payload` | `jsonb?` | Детали. |
+| `Payload` | `jsonb?` | |
 | `CreatedAt` | `DateTime` | |
 
 ## Связи (карта)
+Accounts (БД accounts)
+Users 1—* UserRoles —1 Roles
+Users 1—1 Guides
+Users 1— UserChildren
+
+Geography (БД geography)
+Countries 1—* Cities 1—* Locations
+Countries 1—* CityChangeRequests
+
+Tours (БД tours)
+Events 1—* EventPhotos (ON DELETE CASCADE)
+Events.GuideId → (no FK) Accounts.Users.Id
+Events.CityId → (no FK) Geography.Cities.Id
+Events.LocationId → (no FK) Geography.Locations.Id
+
+Slots (БД slots)
+Slots.EventId → (no FK) Tours.Events.Id
+Slots.GuideId → (no FK) Accounts.Users.Id
+
+Bookings (БД bookings)
+Bookings.SlotId → (no FK) Slots.Slots.Id
+Bookings.EventId → (no FK) Tours.Events.Id
+Bookings.GuideId → (no FK) Accounts.Users.Id
+Bookings.ClientUserId → (no FK) Accounts.Users.Id
+Bookings 1—* BookingChildren (ON DELETE CASCADE)
+
+Payments (БД payments)
+Payments.BookingId → (no FK) Bookings.Bookings.Id (unique)
+
+Notifications (БД notifications)
+NotificationLog.UserId → (no FK) Accounts.Users.Id
+
+Admin (БД admin)
+AuditLogs.ActorUserId → (no FK) Accounts.Users.Id
+
+## События (MediatR) между модулями
+
+| Событие | Публикует | Слушают | Зачем |
+|---|---|---|---|
+| `UserDeleted` | Accounts | все модули | Пометить/скрыть связанные данные. |
+| `SlotCancelled` | Slots | Bookings | `IsCancelled = true`, `CancelledBy = SlotCancelled`. |
+| `BookingCreated` | Bookings | Slots (инкремент `BookedCount`), Notifications | |
+| `BookingCancelled` | Bookings | Slots (декремент), Payments (`IsCancelled = true`), Notifications | |
+| `PaymentMarkedPaid` | Payments | Notifications | |
+| `PaymentConfirmed` | Payments | Notifications | |
+| `PaymentRefunded` | Payments | Notifications | |
+
+> **OQ-30 (решение):** outbox в MVP **нет**. Риск рассинхрона принимаем. `BookedCount` — ежедневная сверка Hangfire с записью в `AuditLogs` (`Action = BookingCountMismatch`) без автоправки. Полноценный outbox — пост-MVP.
+
+## Реестр решений (OQ)
+
+| OQ | Решение |
+|---|---|
+| OQ-21 | `Guides` → `Accounts`. Гид — роль. |
+| OQ-22 | `PaymentDetails` — свободный текст. |
+| OQ-23 | `UserChildren` — шаблон, `BookingChildren` — состав поездки. |
+| OQ-24 | `Locations` soft-delete через `IsActive`. |
+| OQ-25 | `Currency` оставляем, в MVP только `RUB`. |
+| OQ-26 | `Bookings` не хранит статус оплаты. Единственный источник — `Payments.Status`. Отмена записи — флаг `IsCancelled`. |
+| OQ-27 | `BookedCount` денормализуем, сверка Hangfire. |
+| OQ-28 | Один `Payment` на `Booking`. |
+| OQ-29 | `AuditLogs` — да, минимальный. |
+| OQ-30 | Outbox — нет в MVP. |
+| OQ-31 | `AuditLogs` — в модуле `Admin`. |
+| OQ-32 | `Payments.Status` не затирается при отмене; `IsCancelled` + `CancelledAt`. `Cancelled` в статусе — только если оплата не состоялась. |
+| OQ-33 | `EventPhotos` — `ON DELETE CASCADE`. |
+| OQ-34 | `AuditLogs` — только админ/модератор. |
+| OQ-35 | `Refunded` — заявление клиента; спор — через жалобу админу. |
+| OQ-36 | `PaidLocally` — автоматически при создании `Payment` без предоплаты. |
+| OQ-37 | `Phone` обязателен в профиле; при записи подставляется, можно изменить. |
+
+## Дальнейшие шаги
+1. Коммит v1.0.
+2. Architecture Plan (`docs/03-architecture.md`) — Шаг 5.
+3. API Contract (OpenAPI) — параллельно.
