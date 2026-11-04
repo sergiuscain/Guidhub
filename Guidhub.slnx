@@ -17,6 +17,12 @@
     <Project Path="src/Geography/Guidhub.Modules.Geography.Domain/Guidhub.Modules.Geography.Domain.csproj" Id="9d488f7d-c6af-4ab4-9f7f-f560efac5a5f" />
     <Project Path="src/Geography/Guidhub.Modules.Geography.Infrastructure/Guidhub.Modules.Geography.Infrastructure.csproj" Id="0462da54-be4c-493a-873c-705d3670c6eb" />
   </Folder>
+  <Folder Name="/Notifications/">
+    <Project Path="src/Notifications/Guidhub.Modules.Notifications.Api/Guidhub.Modules.Notifications.Api.csproj" Id="2e2dffe9-87d3-4f13-8882-3ab812e06ad5" />
+    <Project Path="src/Notifications/Guidhub.Modules.Notifications.Application/Guidhub.Modules.Notifications.Application.csproj" Id="9caa76fb-9803-46f9-b4d3-a966cca99eaa" />
+    <Project Path="src/Notifications/Guidhub.Modules.Notifications.Domain/Guidhub.Modules.Notifications.Domain.csproj" Id="e6fd8a81-34f1-4116-9cf4-8a26a930d1e8" />
+    <Project Path="src/Notifications/Guidhub.Modules.Notifications.Infrastructure/Guidhub.Modules.Notifications.Infrastructure.csproj" Id="48fd3603-50a9-4280-9690-c931ee0eebc8" />
+  </Folder>
   <Folder Name="/Payments/">
     <Project Path="src/Payments/Guidhub.Modules.Payments.Api/Guidhub.Modules.Payments.Api.csproj" Id="2084539a-d7bc-4069-a515-1b854aeaa669" />
     <Project Path="src/Payments/Guidhub.Modules.Payments.Application/Guidhub.Modules.Payments.Application.csproj" Id="b30b57fe-d8d6-4e4e-9ca9-9154b6b967ad" />
