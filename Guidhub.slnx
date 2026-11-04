@@ -1,10 +1,4 @@
 <Solution>
-  <Folder Name="/Accounts/">
-    <Project Path="src/Accounts/Guidhub.Modules.Accounts.Api/Guidhub.Modules.Accounts.Api.csproj" Id="490590fd-ae05-43a8-b7de-4b8f4dff3b2f" />
-    <Project Path="src/Accounts/Guidhub.Modules.Accounts.Application/Guidhub.Modules.Accounts.Application.csproj" Id="07af2fd5-5c6f-479d-94aa-5beed382e3f8" />
-    <Project Path="src/Accounts/Guidhub.Modules.Accounts.Domain/Guidhub.Modules.Accounts.Domain.csproj" Id="6e57a0bc-a07c-4c48-87c5-b1cfd9b6945f" />
-    <Project Path="src/Accounts/Guidhub.Modules.Accounts.Infrastructure/Guidhub.Modules.Accounts.Infrastructure.csproj" Id="0b2ab9a1-4ff5-471b-8e8f-f4aed85f1640" />
-  </Folder>
   <Folder Name="/Admin/">
     <Project Path="src/Admin/Guidhub.Modules.Admin.Api/Guidhub.Modules.Admin.Api.csproj" Id="cd53693e-88b8-419b-8c0a-b4685a78c92e" />
     <Project Path="src/Admin/Guidhub.Modules.Admin.Application/Guidhub.Modules.Admin.Application.csproj" Id="6708f5aa-2aec-434c-ba79-4483b5877a4a" />
