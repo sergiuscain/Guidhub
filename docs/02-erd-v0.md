@@ -1,7 +1,7 @@
-# ERD v0 — Guidhub
+# ERD v0.2 — Guidhub
 
 ## Статус
-Draft v0.1 — на вычитку.
+Draft v0.2 — учтены ответы на OQ-21…OQ-31.
 
 ## Дата
 2026-11-04
@@ -22,20 +22,20 @@ Draft v0.1 — на вычитку.
 
 | Модуль | Сущности | БД |
 |---|---|---|
-| `Guides` (Accounts) | `Users`, `UserRoles`, `Roles`, `Guides`, `UserChildren`, `RefreshTokens` (не нужен, JWT без refresh — убрать) | `guidhub_accounts` |
+| `Accounts` (бывш. Guides) | `Users`, `Roles`, `UserRoles`, `Guides`, `UserChildren` | `guidhub_accounts` |
 | `Geography` | `Countries`, `Cities`, `Locations`, `CityChangeRequests` | `guidhub_geography` |
-| `Tours` | `Events` (мероприятия), `EventPhotos` | `guidhub_tours` |
+| `Tours` | `Events`, `EventPhotos` | `guidhub_tours` |
 | `Slots` | `Slots` | `guidhub_slots` |
 | `Bookings` | `Bookings`, `BookingChildren` | `guidhub_bookings` |
 | `Payments` | `Payments` | `guidhub_payments` |
 | `Notifications` | `NotificationLog` (заглушка в MVP) | `guidhub_notifications` |
-| `Admin` | нет своих таблиц, читает через API других модулей | — |
+| `Admin` | `AuditLogs` | `guidhub_admin` |
 
-> **Вопрос:** модуль `Guides` отвечает и за пользователей, и за гидов. Переименовать в `Accounts`? Мой вариант: **да**, `Accounts` точнее отражает суть (там `Users`, `Roles`, `Guides` — профиль гида как расширение пользователя). Но в исходном документе был `Guides`. Это меняет имена проектов. Решай.
+**Терминология:** гид — это **роль** (`Guide`), а не отдельный тип аккаунта. Модуль `Accounts` отвечает за всех пользователей.
 
 ## Сущности
 
-### Модуль `Guides` (или `Accounts`)
+### Модуль `Accounts`
 
 #### `Users`
 Пользователь системы. Один аккаунт на человека.
@@ -44,21 +44,21 @@ Draft v0.1 — на вычитку.
 |---|---|---|---|
 | `Id` | `Guid` (PK) | Да | |
 | `TelegramId` | `long` | Да | Уникальный. Из Telegram Login Widget. |
-| `TelegramUsername` | `string?` | Нет | Может меняться в TG. Не использовать как ключ. |
+| `TelegramUsername` | `string?` | Нет | Может меняться в TG. Не ключ. |
 | `Username` | `string` | Да | Уникальный. По умолчанию = TG username, можно менять. Ссылка `/u/{username}`. |
 | `FirstName` | `string` | Да | Из TG. |
 | `LastName` | `string?` | Нет | Из TG. |
-| `MiddleName` | `string?` | Нет | Отчество — вводит пользователь. |
-| `FullName` | `string` | Да | Вычисляется/вводится. Для сверки с паспортом. |
+| `MiddleName` | `string?` | Нет | Вводит пользователь. |
+| `FullName` | `string` | Да | Для сверки с паспортом. |
 | `Phone` | `string` | Да | Обязателен. |
 | `Email` | `string?` | Нет | Опционально. Не для входа. |
 | `PhotoUrl` | `string?` | Нет | |
 | `DateOfBirth` | `DateOnly?` | Нет | |
 | `BloodType` | `string?` | Нет | Группа крови. |
-| `EmergencyContacts` | `jsonb?` | Нет | Контакты родственников (имя, телефон, кем является). JSON, потому что их может быть несколько и структура гибкая. |
+| `EmergencyContacts` | `jsonb?` | Нет | Контакты родственников (имя, телефон, кем является). |
 | `IsProfilePublic` | `bool` | Да | По умолчанию `true`. |
 | `Status` | `enum` | Да | `Active`, `Deactivated`, `PendingDeletion`, `Blocked`. |
-| `BlockReason` | `string?` | Нет | Заполняется при `Blocked`. |
+| `BlockReason` | `string?` | Нет | |
 | `BlockedAt` | `DateTime?` | Нет | |
 | `BlockedBy` | `Guid?` | Нет | ID админа/модератора. |
 | `CreatedAt` | `DateTime` | Да | |
@@ -70,10 +70,10 @@ Draft v0.1 — на вычитку.
 
 **Правила:**
 - `DeletedAt` установлен → `Status = PendingDeletion`. Hangfire удаляет физически через 30 дней.
-- Восстановление: если `DeletionInitiator = Self` — только сам пользователь. Если `Admin`/`Moderator` — только админ/модератор.
+- Восстановление: `DeletionInitiator = Self` — только сам пользователь; `Admin`/`Moderator` — только админ/модератор.
 
 #### `Roles`
-Справочник ролей. Заполняется миграцией (seed).
+Справочник ролей. Seed миграцией.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -86,8 +86,8 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 
 | Поле | Тип | Комментарий |
 |---|---|---|
-| `UserId` | `Guid` (FK) | |
-| `RoleId` | `int` (FK) | |
+| `UserId` | `Guid` (FK → Users) | |
+| `RoleId` | `int` (FK → Roles) | |
 | `AssignedAt` | `DateTime` | |
 
 **PK:** составной (`UserId`, `RoleId`).
@@ -97,10 +97,10 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 
 | Поле | Тип | Обязательно | Комментарий |
 |---|---|---|---|
-| `Id` | `Guid` (PK) | Да | Может совпадать с `UserId` или быть отдельным. Мой вариант: отдельный `Id`, плюс `UserId` (FK внутри модуля — можно, это одна БД). |
+| `Id` | `Guid` (PK) | Да | Отдельный от `UserId`. |
 | `UserId` | `Guid` (FK → Users) | Да | Unique. |
 | `Bio` | `string?` | Нет | Описание гида. |
-| `PaymentDetails` | `string` | Да | Реквизиты для оплаты (СБП/карта) — свободный текст. |
+| `PaymentDetails` | `string` | Да | Свободный текст: куда переводить деньги (СБП/карта/реквизиты). |
 | `Status` | `enum` | Да | `Active`, `Suspended`. |
 | `SuspendedReason` | `string?` | Нет | |
 | `SuspendedAt` | `DateTime?` | Нет | |
@@ -110,10 +110,8 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 
 **Индексы:** `UserId` (unique), `Status`.
 
-> **Вопрос:** `PaymentDetails` — свободный текст или структура (тип: СБП/карта, номер, банк)? Мой вариант: **свободный текст** в MVP, структуру — пост-MVP.
-
 #### `UserChildren`
-Дети в профиле (для переиспользования). Отдельно от состава поездки.
+Дети в профиле — **шаблон** для переиспользования при записи.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -122,8 +120,6 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | `FullName` | `string` | |
 | `DateOfBirth` | `DateOnly?` | |
 | `CreatedAt` | `DateTime` | |
-
-> **Вопрос:** `UserChildren` — это шаблон для автозаполнения при записи, или единственный источник? По OQ-19: «можно сохранить в профиль, но при каждой записи указывать заново». Значит, `UserChildren` — шаблон, а `BookingChildren` — состав поездки. Подтверди.
 
 ### Модуль `Geography`
 
@@ -136,7 +132,7 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | `Code` | `string` | ISO 3166-1 alpha-2. Unique. |
 | `IsActive` | `bool` | |
 
-Заполняется миграцией (seed). Гиды не создают страны.
+Seed миграцией. Гиды не создают страны.
 
 #### `Cities`
 
@@ -145,7 +141,7 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | `Id` | `int` (PK) | |
 | `CountryId` | `int` (FK → Countries) | |
 | `Name` | `string` | «Москва». |
-| `NormalizedName` | `string` | Lowercase, без пробелов, для антидублей. |
+| `NormalizedName` | `string` | Lowercase, без пробелов. |
 | `IsActive` | `bool` | |
 | `CreatedAt` | `DateTime` | |
 
@@ -161,9 +157,10 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | `NormalizedName` | `string` | Для подсветки дублей. |
 | `Description` | `string?` | |
 | `CreatedByUserId` | `Guid?` | Кто создал (гид). |
+| `IsActive` | `bool` | Soft-delete. |
 | `CreatedAt` | `DateTime` | |
 
-**Уникальный индекс:** (`CityId`, `NormalizedName`) — но с `WHERE IsActive = true`, чтобы можно было «удалить» и создать заново. Или soft-delete. **Вопрос:** локации soft-delete? Мой вариант: да, `IsActive` вместо физического удаления.
+**Уникальный индекс:** (`CityId`, `NormalizedName`) `WHERE IsActive = true` — частичный индекс, чтобы можно было «удалить» (деактивировать) и создать заново.
 
 #### `CityChangeRequests`
 Заявки на новые города.
@@ -174,7 +171,7 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | `CountryId` | `int` (FK → Countries) | |
 | `RequestedName` | `string` | |
 | `NormalizedName` | `string` | |
-| `RequestedByUserId` | `Guid` | Без FK (другой модуль). |
+| `RequestedByUserId` | `Guid` | Без FK. |
 | `Status` | `enum` | `Pending`, `Approved`, `Rejected`. |
 | `ModeratorComment` | `string?` | |
 | `ReviewedByUserId` | `Guid?` | |
@@ -188,25 +185,23 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `GuideId` | `Guid` | Без FK (модуль Guides). |
-| `CountryId` | `int` | Без FK (модуль Geography). |
+| `GuideId` | `Guid` | Без FK. |
+| `CountryId` | `int` | Без FK. |
 | `CityId` | `int` | Без FK. |
 | `LocationId` | `Guid` | Без FK. |
 | `Title` | `string` | |
 | `Description` | `string` | |
 | `Price` | `decimal` | |
-| `Currency` | `string` | `RUB` в MVP. |
+| `Currency` | `string` | `RUB` в MVP. Поле на будущее. |
 | `DeparturePoint` | `string` | Место отбытия (текст). |
 | `DurationMinutes` | `int?` | |
 | `CoverPhotoUrl` | `string?` | Обложка. |
-| `Status` | `enum` | `Draft`, `Published`, `Archived`. |
+| `Status` | `enum` | `Draft` (по умолчанию), `Published`, `Archived`. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 | `DeletedAt` | `DateTime?` | Soft-delete. |
 
 **Индексы:** `GuideId`, `CityId`, `Status`, `DeletedAt`.
-
-> **Вопрос:** `Currency` — фиксируем `RUB` или оставляем поле на будущее? Мой вариант: оставить поле, но в MVP только `RUB`.
 
 #### `EventPhotos`
 Галерея (до 5 фото). Обложка — отдельное поле в `Events`.
@@ -228,52 +223,60 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `EventId` | `Guid` | Без FK (модуль Tours). |
-| `GuideId` | `Guid` | Денормализация, чтобы не ходить в Tours за гидом. |
-| `StartsAt` | `DateTime` | Дата+время. |
-| `Capacity` | `int` | Вместимость. |
-| `BookedCount` | `int` | Денормализация (сколько занято). Обновляется событиями из Bookings. |
+| `EventId` | `Guid` | Без FK. |
+| `GuideId` | `Guid` | Денормализация. |
+| `StartsAt` | `DateTime` | |
+| `Capacity` | `int` | |
+| `BookedCount` | `int` | Денормализация. Обновляется событиями из Bookings + ежедневная сверка Hangfire. |
 | `Status` | `enum` | `Active`, `Full`, `Past`, `Cancelled`. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 
 **Индексы:** `EventId`, `GuideId`, `StartsAt`, `Status`.
 
-> **Вопрос:** `BookedCount` — денормализация или считать через `Bookings`? Мой вариант: денормализация (быстрее для UI), обновляется через MediatR-события из `Bookings`. Но это риск рассинхрона — нужна идемпотентность и, возможно, периодическая сверка.
+> **Решение по OQ-27:** `BookedCount` денормализуем (быстро для UI). Обновляется через MediatR-события `BookingCreated` / `BookingCancelled`. Раз в сутки Hangfire пересчитывает по `Bookings` и логирует расхождения (не правит автоматически в MVP — только алерт в лог/`AuditLogs`).
 
 ### Модуль `Bookings`
 
 #### `Bookings`
+Запись клиента на слот. **Статуса оплаты здесь нет** — он в `Payments`. Здесь только состояние записи.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `SlotId` | `Guid` | Без FK (модуль Slots). |
-| `EventId` | `Guid` | Без FK (модуль Tours). |
+| `SlotId` | `Guid` | Без FK. |
+| `EventId` | `Guid` | Без FK. |
 | `GuideId` | `Guid` | Без FK. |
-| `ClientUserId` | `Guid` | Без FK (модуль Guides). |
-| `AdultsCount` | `int` | Количество взрослых. |
-| `ChildrenCount` | `int` | Количество детей. |
+| `ClientUserId` | `Guid` | Без FK. |
+| `AdultsCount` | `int` | |
+| `ChildrenCount` | `int` | |
 | `Phone` | `string` | Контакт на момент записи. |
 | `Comment` | `string?` | |
-| `Status` | `enum` | `PendingPayment`, `PaidLocally`, `Paid`, `Confirmed`, `Cancelled`. |
+| `IsCancelled` | `bool` | `true` — запись отменена (гидом или клиентом). |
+| `CancelledAt` | `DateTime?` | |
+| `CancelledBy` | `enum?` | `Client`, `Guide`, `SlotCancelled`, `Admin`. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 
-**Индексы:** `SlotId`, `ClientUserId`, `GuideId`, `Status`.
+**Индексы:** `SlotId`, `ClientUserId`, `GuideId`, `IsCancelled`.
 
-> **Вопрос:** `Status` в `Bookings` дублирует `Payment.Status`? Мой вариант: **нет**, `Booking.Status` — это статус записи (живая/отменённая/оплаченная), а `Payment.Status` — статус платежа. Они могут расходиться (например, `Booking.Status = Confirmed`, а `Payment.Status = Refunded`). Но чтобы UI не собирал это из двух БД, возможно, нужна денормализация `PaymentStatus` в `Bookings`. **Вопрос открыт.**
+> **Решение по OQ-26 (без дублирования):**
+> - `Bookings` **не хранит** `Status` оплаты. Единственный источник — `Payments.Status`.
+> - «Запись отменена» — это `Bookings.IsCancelled = true` (флаг, не статус). Причина — `CancelledBy`.
+> - «Живая запись» — `IsCancelled = false`. Статус оплаты (ожидает / оплачено / подтверждено / возврат / оплата на месте) UI берёт из `Payments`.
+> - Чтобы UI не делал два запроса — `Bookings` API может возвращать композитный DTO, куда `Payments`-данные подмешиваются через MediatR-запрос (in-process). Или фронт делает два запроса — решаем в API Contract.
+> - **Почему так:** нет дублирования статусов, нет рассинхрона. Минус — композиция в API. Плюс — единственный источник истины.
 
 #### `BookingChildren`
-Состав поездки (каждый раз заново, по OQ-19).
+Состав поездки — **каждый раз заново** при записи (по OQ-19).
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `BookingId` | `Guid` (FK → Bookings) | Внутри модуля — можно FK. |
+| `BookingId` | `Guid` (FK → Bookings) | Внутри модуля — FK можно. |
 | `FullName` | `string` | |
 | `DateOfBirth` | `DateOnly?` | |
-| `SourceUserChildId` | `Guid?` | Если добавлен из профиля — ссылка на `UserChildren` (без FK, другой модуль). |
+| `SourceUserChildId` | `Guid?` | Если добавлен из профиля — ссылка на `UserChildren` (без FK, другой модуль). Для трассировки, не для JOIN. |
 | `CreatedAt` | `DateTime` | |
 
 ### Модуль `Payments`
@@ -283,21 +286,21 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `BookingId` | `Guid` | Без FK (модуль Bookings). |
-| `Amount` | `decimal` | Сумма. |
+| `BookingId` | `Guid` | Без FK. **Unique** — один платёж на запись (OQ-28). |
+| `Amount` | `decimal` | |
 | `Currency` | `string` | `RUB`. |
 | `Status` | `enum` | `PendingPayment`, `Paid`, `Confirmed`, `PaidLocally`, `Cancelled`, `Refunded`. |
 | `ClientMarkedPaidAt` | `DateTime?` | Когда клиент нажал «Оплатил». |
 | `GuideConfirmedAt` | `DateTime?` | Когда гид подтвердил. |
-| `ConfirmedByGuideId` | `Guid?` | Кто подтвердил (гид или админ). |
-| `RefundedAt` | `DateTime?` | Когда помечен возврат. |
+| `ConfirmedByUserId` | `Guid?` | Кто подтвердил (гид или админ). |
+| `RefundedAt` | `DateTime?` | |
 | `RefundedMarkedBy` | `enum?` | `Client`, `Moderator`, `Admin` (по OQ-16). |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 
-**Индексы:** `BookingId` (unique — один платёж на запись), `Status`.
+**Индексы:** `BookingId` (unique), `Status`.
 
-> **Вопрос:** один `Payment` на `Booking` или несколько (история)? Мой вариант: **один**, статус меняется. История статусов — отдельная таблица `PaymentStatusHistory` (пост-MVP) или лог в `NotificationLog`. Для MVP — один `Payment` без истории.
+> **История статусов** — пост-MVP (`PaymentStatusHistory`). В MVP — один `Payment`, статус меняется, кто/когда — в полях выше. Полная история — в `AuditLogs` (если действие совершил админ/модератор).
 
 ### Модуль `Notifications`
 
@@ -309,23 +312,23 @@ Many-to-many. Пользователь может быть и `User`, и `Guide`
 | `Id` | `Guid` (PK) | |
 | `UserId` | `Guid` | Кому. |
 | `Type` | `string` | `BookingCreated`, `PaymentMarkedPaid`, `BookingCancelled`, ... |
-| `Payload` | `jsonb` | Данные. |
+| `Payload` | `jsonb` | |
 | `Channel` | `string` | `Log` в MVP. |
 | `Status` | `enum` | `Pending`, `Sent`, `Failed`. |
 | `CreatedAt` | `DateTime` | |
 | `SentAt` | `DateTime?` | |
 
 ### Модуль `Admin`
-Своих таблиц нет. Читает через API других модулей. Логи действий админа — **вопрос:** нужен ли `AuditLog` в MVP? Мой вариант: **да, минимальный** (кто, что, когда) — для разбора споров и блокировок. Таблица `AuditLogs` в модуле `Admin`.
 
-#### `AuditLogs` (если решим — да)
+#### `AuditLogs`
+Минимальный аудит (OQ-29 — да, в MVP).
 
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
 | `ActorUserId` | `Guid` | Кто. |
-| `Action` | `string` | `BlockUser`, `UnblockUser`, `ConfirmPayment`, `MarkRefunded`, ... |
-| `EntityType` | `string` | `User`, `Booking`, `Payment`, ... |
+| `Action` | `string` | `BlockUser`, `UnblockUser`, `ConfirmPayment`, `MarkRefunded`, `SuspendGuide`, ... |
+| `EntityType` | `string` | `User`, `Booking`, `Payment`, `Guide`, ... |
 | `EntityId` | `Guid` | |
 | `Payload` | `jsonb?` | Детали. |
 | `CreatedAt` | `DateTime` | |
