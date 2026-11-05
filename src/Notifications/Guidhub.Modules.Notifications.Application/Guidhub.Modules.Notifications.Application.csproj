@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Accounts\Guidhub.Modules.Accounts.Application\Guidhub.Modules.Accounts.Application.csproj" />
     <ProjectReference Include="..\..\Guidhub.Shared\Guidhub.Shared.csproj" />
     <ProjectReference Include="..\Guidhub.Modules.Notifications.Domain\Guidhub.Modules.Notifications.Domain.csproj" />
   </ItemGroup>

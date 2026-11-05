@@ -7,6 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Accounts\Guidhub.Modules.Accounts.Application\Guidhub.Modules.Accounts.Application.csproj" />
+    <ProjectReference Include="..\..\Geography\Guidhub.Modules.Geography.Application\Guidhub.Modules.Geography.Application.csproj" />
     <ProjectReference Include="..\..\Guidhub.Shared\Guidhub.Shared.csproj" />
     <ProjectReference Include="..\Guidhub.Modules.Tours.Domain\Guidhub.Modules.Tours.Domain.csproj" />
   </ItemGroup>

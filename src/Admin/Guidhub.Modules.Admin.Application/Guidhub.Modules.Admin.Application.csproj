@@ -7,7 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Accounts\Guidhub.Modules.Accounts.Application\Guidhub.Modules.Accounts.Application.csproj" />
+    <ProjectReference Include="..\..\Bookings\Guidhub.Modules.Bookings.Application\Guidhub.Modules.Bookings.Application.csproj" />
+    <ProjectReference Include="..\..\Geography\Guidhub.Modules.Geography.Application\Guidhub.Modules.Geography.Application.csproj" />
     <ProjectReference Include="..\..\Guidhub.Shared\Guidhub.Shared.csproj" />
+    <ProjectReference Include="..\..\Payments\Guidhub.Modules.Payments.Application\Guidhub.Modules.Payments.Application.csproj" />
+    <ProjectReference Include="..\..\Slots\Guidhub.Modules.Slots.Application\Guidhub.Modules.Slots.Application.csproj" />
+    <ProjectReference Include="..\..\Tours\Guidhub.Modules.Tours.Application\Guidhub.Modules.Tours.Application.csproj" />
     <ProjectReference Include="..\Guidhub.Modules.Admin.Domain\Guidhub.Modules.Admin.Domain.csproj" />
   </ItemGroup>
 
