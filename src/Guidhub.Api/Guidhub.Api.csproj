@@ -14,4 +14,16 @@
     <Folder Include="Controllers\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Accounts\Guidhub.Modules.Accounts.Api\Guidhub.Modules.Accounts.Api.csproj" />
+    <ProjectReference Include="..\Admin\Guidhub.Modules.Admin.Api\Guidhub.Modules.Admin.Api.csproj" />
+    <ProjectReference Include="..\Bookings\Guidhub.Modules.Bookings.Api\Guidhub.Modules.Bookings.Api.csproj" />
+    <ProjectReference Include="..\Geography\Guidhub.Modules.Geography.Api\Guidhub.Modules.Geography.Api.csproj" />
+    <ProjectReference Include="..\Guidhub.Shared\Guidhub.Shared.csproj" />
+    <ProjectReference Include="..\Notifications\Guidhub.Modules.Notifications.Api\Guidhub.Modules.Notifications.Api.csproj" />
+    <ProjectReference Include="..\Payments\Guidhub.Modules.Payments.Api\Guidhub.Modules.Payments.Api.csproj" />
+    <ProjectReference Include="..\Slots\Guidhub.Modules.Slots.Api\Guidhub.Modules.Slots.Api.csproj" />
+    <ProjectReference Include="..\Tours\Guidhub.Modules.Tours.Api\Guidhub.Modules.Tours.Api.csproj" />
+  </ItemGroup>
+
 </Project>
