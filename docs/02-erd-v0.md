@@ -1,10 +1,10 @@
-# ERD v1.0 — Guidhub
+# ERD v1.1 — Guidhub
 
 ## Статус
-Final v1.0 — все открытые вопросы закрыты.
+Final v1.1 — учтены заявки на мероприятие, отзывы, заглушки под backlog.
 
 ## Дата
-2026-11-04
+2026-11-05
 
 ## Важное архитектурное следствие: database-per-module
 
@@ -19,7 +19,7 @@ Final v1.0 — все открытые вопросы закрыты.
 |---|---|---|
 | `Accounts` | `Users`, `Roles`, `UserRoles`, `Guides`, `UserChildren` | `guidhub_accounts` |
 | `Geography` | `Countries`, `Cities`, `Locations`, `CityChangeRequests` | `guidhub_geography` |
-| `Tours` | `Events`, `EventPhotos` | `guidhub_tours` |
+| `Tours` | `Events`, `EventPhotos`, `Reviews`, `ReviewReplies` | `guidhub_tours` |
 | `Slots` | `Slots` | `guidhub_slots` |
 | `Bookings` | `Bookings`, `BookingChildren` | `guidhub_bookings` |
 | `Payments` | `Payments` | `guidhub_payments` |
@@ -27,6 +27,8 @@ Final v1.0 — все открытые вопросы закрыты.
 | `Admin` | `AuditLogs` | `guidhub_admin` |
 
 **Терминология:** гид — это **роль** (`Guide`), а не отдельный тип аккаунта. Модуль `Accounts` отвечает за всех пользователей.
+
+**Заглушки под backlog:** поля `Users.CoinBalance`, `Guides.SubscriptionTier` заложены в модель сразу, хотя фичи — пост-MVP. Это дёшево и избавляет от миграций позже.
 
 ## Сущности
 
@@ -44,7 +46,7 @@ Final v1.0 — все открытые вопросы закрыты.
 | `LastName` | `string?` | Нет | Из TG. |
 | `MiddleName` | `string?` | Нет | Вводит пользователь. |
 | `FullName` | `string` | Да | Для сверки с паспортом. |
-| `Phone` | `string` | Да | Обязателен в профиле (OQ-37). |
+| `Phone` | `string` | Да | Обязателен в профиле. |
 | `Email` | `string?` | Нет | Опционально. Не для входа. |
 | `PhotoUrl` | `string?` | Нет | |
 | `DateOfBirth` | `DateOnly?` | Нет | |
@@ -55,6 +57,7 @@ Final v1.0 — все открытые вопросы закрыты.
 | `BlockReason` | `string?` | Нет | |
 | `BlockedAt` | `DateTime?` | Нет | |
 | `BlockedBy` | `Guid?` | Нет | |
+| `CoinBalance` | `int` | Да | Заглушка под backlog (Guid Coin). Default `0`. |
 | `CreatedAt` | `DateTime` | Да | |
 | `UpdatedAt` | `DateTime` | Да | |
 | `DeletedAt` | `DateTime?` | Нет | Soft-delete. |
@@ -91,7 +94,8 @@ Seed миграцией: `User`, `Guide`, `Moderator`, `Admin`.
 | `Id` | `Guid` (PK) | Да | Отдельный от `UserId`. |
 | `UserId` | `Guid` (FK → Users) | Да | Unique. |
 | `Bio` | `string?` | Нет | |
-| `PaymentDetails` | `string` | Да | Свободный текст: куда переводить деньги (OQ-22). |
+| `PaymentDetails` | `string` | Да | Свободный текст: куда переводить деньги. |
+| `SubscriptionTier` | `enum` | Да | Заглушка под backlog. `Free`, `Plus`, `Pro`. Default `Free`. |
 | `Status` | `enum` | Да | `Active`, `Suspended`. |
 | `SuspendedReason` | `string?` | Нет | |
 | `SuspendedAt` | `DateTime?` | Нет | |
@@ -102,7 +106,7 @@ Seed миграцией: `User`, `Guide`, `Moderator`, `Admin`.
 **Индексы:** `UserId` (unique), `Status`.
 
 #### `UserChildren`
-Шаблон детей в профиле (OQ-23).
+Шаблон детей в профиле.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -148,7 +152,7 @@ Seed миграцией.
 | `NormalizedName` | `string` | |
 | `Description` | `string?` | |
 | `CreatedByUserId` | `Guid?` | |
-| `IsActive` | `bool` | Soft-delete (OQ-24). |
+| `IsActive` | `bool` | Soft-delete. |
 | `CreatedAt` | `DateTime` | |
 
 **Частичный уникальный индекс:** (`CityId`, `NormalizedName`) `WHERE IsActive = true`.
@@ -182,11 +186,11 @@ Seed миграцией.
 | `Title` | `string` | |
 | `Description` | `string` | |
 | `Price` | `decimal` | |
-| `Currency` | `string` | `RUB` в MVP (OQ-25). |
+| `Currency` | `string` | `RUB` в MVP. |
 | `DeparturePoint` | `string` | |
 | `DurationMinutes` | `int?` | |
 | `CoverPhotoUrl` | `string?` | |
-| `Status` | `enum` | `Draft` (default), `Published`, `Archived`. |
+| `Status` | `enum` | `Draft` (default), `Published`, `Archived`. Архивные видны публично. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 | `DeletedAt` | `DateTime?` | Soft-delete. |
@@ -199,9 +203,39 @@ Seed миграцией.
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `EventId` | `Guid` (FK → Events, `ON DELETE CASCADE`) | OQ-33. |
+| `EventId` | `Guid` (FK → Events, `ON DELETE CASCADE`) | |
 | `Url` | `string` | |
 | `SortOrder` | `int` | |
+| `CreatedAt` | `DateTime` | |
+
+#### `Reviews`
+Отзыв на мероприятие. Только участник, только после завершения. Пост-MVP, но модель заложена.
+
+| Поле | Тип | Комментарий |
+|---|---|---|
+| `Id` | `Guid` (PK) | |
+| `EventId` | `Guid` (FK → Events) | |
+| `AuthorUserId` | `Guid` | Без FK. |
+| `Rating` | `int` | 1–5. |
+| `Text` | `string?` | |
+| `IsDeleted` | `bool` | Soft-delete отзыва. |
+| `DeletedAt` | `DateTime?` | |
+| `CreatedAt` | `DateTime` | |
+| `UpdatedAt` | `DateTime` | |
+
+**Уникальность:** один отзыв на (`EventId`, `AuthorUserId`) — частичный индекс `WHERE IsDeleted = false`.
+
+**Правила:** оставить отзыв может только участник (`Bookings.AttendedAt IS NOT NULL`) и только если мероприятие завершено. Проверка — в Application через MediatR-запрос в `Bookings`.
+
+#### `ReviewReplies`
+Ответ гида на отзыв. Пост-MVP, модель заложена.
+
+| Поле | Тип | Комментарий |
+|---|---|---|
+| `Id` | `Guid` (PK) | |
+| `ReviewId` | `Guid` (FK → Reviews, `ON DELETE CASCADE`) | |
+| `AuthorUserId` | `Guid` | Без FK. Гид. |
+| `Text` | `string` | |
 | `CreatedAt` | `DateTime` | |
 
 ### Модуль `Slots`
@@ -215,7 +249,7 @@ Seed миграцией.
 | `GuideId` | `Guid` | Денормализация. |
 | `StartsAt` | `DateTime` | |
 | `Capacity` | `int` | |
-| `BookedCount` | `int` | Денормализация (OQ-27). Обновляется событиями + ежедневная сверка Hangfire (алерт в `AuditLogs`, без автоправки в MVP). |
+| `BookedCount` | `int` | Денормализация. Обновляется событиями + ежедневная сверка Hangfire (алерт в `AuditLogs`, без автоправки в MVP). |
 | `Status` | `enum` | `Active`, `Full`, `Past`, `Cancelled`. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
@@ -225,7 +259,7 @@ Seed миграцией.
 ### Модуль `Bookings`
 
 #### `Bookings`
-Запись клиента на слот. Статуса оплаты здесь **нет** — он в `Payments` (OQ-26).
+Заявка клиента на слот. Статуса оплаты здесь **нет** — он в `Payments`.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -236,20 +270,30 @@ Seed миграцией.
 | `ClientUserId` | `Guid` | Без FK. |
 | `AdultsCount` | `int` | |
 | `ChildrenCount` | `int` | |
-| `Phone` | `string` | Подставляется из профиля, можно изменить для записи (OQ-37). |
+| `Phone` | `string` | Подставляется из профиля, можно изменить для записи. |
 | `Comment` | `string?` | |
-| `IsCancelled` | `bool` | Флаг отмены записи. |
+| `Status` | `enum` | `Requested` (default), `Approved`, `Rejected`, `Cancelled`. |
+| `RejectReason` | `string?` | Свободный текст от гида при `Rejected`. |
+| `RejectedAt` | `DateTime?` | |
+| `RejectedByUserId` | `Guid?` | |
+| `IsCancelled` | `bool` | Флаг отмены (клиентом/гидом/админом/слотом). |
 | `CancelledAt` | `DateTime?` | |
 | `CancelledBy` | `enum?` | `Client`, `Guide`, `SlotCancelled`, `Admin`. |
+| `AttendedAt` | `DateTime?` | Проставляется после завершения мероприятия (для отзывов). |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 
-**Индексы:** `SlotId`, `ClientUserId`, `GuideId`, `IsCancelled`.
+**Индексы:** `SlotId`, `ClientUserId`, `GuideId`, `Status`, `IsCancelled`, `AttendedAt`.
 
-**OQ-32 (решение):** `Bookings.IsCancelled` — флаг записи. `Payments` при отмене **не затирает** факт оплаты. Детали — в разделе `Payments`.
+**Правила статусов:**
+- `Requested` — клиент подал заявку, гид ещё не рассмотрел.
+- `Approved` — гид подтвердил. Только после этого создаётся `Payment` (или `PaidLocally`).
+- `Rejected` — гид отказал, причина в `RejectReason`.
+- `Cancelled` — отменено после `Approved` (клиентом/гидом/слотом/админом). `IsCancelled = true`.
+- `AttendedAt` проставляется фоновой задачей или гидом после `StartsAt` слота (пост-MVP, в MVP — вручную гидом или автоматически при переходе слота в `Past`).
 
 #### `BookingChildren`
-Состав поездки — каждый раз заново (OQ-19).
+Состав поездки — каждый раз заново.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -267,30 +311,32 @@ Seed миграцией.
 | Поле | Тип | Комментарий |
 |---|---|---|
 | `Id` | `Guid` (PK) | |
-| `BookingId` | `Guid` | Без FK. **Unique** — один платёж на запись (OQ-28). |
+| `BookingId` | `Guid` | Без FK. **Unique** — один платёж на запись. |
 | `Amount` | `decimal` | |
 | `Currency` | `string` | `RUB`. |
 | `Status` | `enum` | `PendingPayment`, `Paid`, `Confirmed`, `PaidLocally`, `Cancelled`, `Refunded`. |
 | `ClientMarkedPaidAt` | `DateTime?` | |
 | `GuideConfirmedAt` | `DateTime?` | |
 | `ConfirmedByUserId` | `Guid?` | Гид или админ. |
-| `IsCancelled` | `bool` | Флаг отмены платежа (OQ-32). |
+| `IsCancelled` | `bool` | Флаг отмены платежа. |
 | `CancelledAt` | `DateTime?` | |
 | `RefundedAt` | `DateTime?` | |
-| `RefundedMarkedBy` | `enum?` | `Client`, `Moderator`, `Admin` (OQ-16). |
+| `RefundedMarkedBy` | `enum?` | `Client`, `Moderator`, `Admin`. |
 | `CreatedAt` | `DateTime` | |
 | `UpdatedAt` | `DateTime` | |
 
 **Индексы:** `BookingId` (unique), `Status`, `IsCancelled`.
 
-**OQ-32 — правило статусов (финальное):**
-- `PendingPayment` — ожидает оплаты. Запись отменена до оплаты → `Status = Cancelled`, `IsCancelled = true`.
-- `Paid` — клиент заявил оплату. Запись отменена после `Paid` → **статус остаётся `Paid`**, ставится `IsCancelled = true` + `CancelledAt`. Факт заявления об оплате сохранён.
-- `Confirmed` — гид подтвердил. Отмена после `Confirmed` → **статус остаётся `Confirmed`**, `IsCancelled = true`, `CancelledAt`. Факт подтверждения сохранён.
-- `PaidLocally` — ставится **системой автоматически** при создании `Payment` для мероприятия без предоплаты (OQ-36). Отмена → `IsCancelled = true`.
-- `Refunded` — ставит клиент (или модератор/админ по OQ-16). Это **отдельный статус**, не флаг: означает «клиент заявил, что получил возврат». Может ставиться поверх `Confirmed`/`Paid` при `IsCancelled = true`. Если клиент поставил `Refunded`, а гид не согласен — жалоба админу, разбор через `AuditLogs` (OQ-35).
+**Правило статусов:**
+- `PendingPayment` — ожидает оплаты (создаётся после `Bookings.Status = Approved`, если есть предоплата).
+- `Paid` — клиент заявил оплату.
+- `Confirmed` — гид подтвердил.
+- `PaidLocally` — автоматически при создании `Payment` для мероприятия без предоплаты.
+- `Cancelled` — оплата не состоялась и не состоится (отмена до оплаты).
+- `Refunded` — клиент заявил, что получил возврат (или модератор/админ по документам).
+- При отмене после `Paid`/`Confirmed` — статус **не затирается**, ставится `IsCancelled = true` + `CancelledAt`. Факт оплаты сохраняется.
 
-**История статусов** — пост-MVP (`PaymentStatusHistory`).
+**История статусов** — пост-MVP.
 
 ### Модуль `Notifications`
 
@@ -301,7 +347,7 @@ Seed миграцией.
 |---|---|---|
 | `Id` | `Guid` (PK) | |
 | `UserId` | `Guid` | Без FK. |
-| `Type` | `string` | `BookingCreated`, `PaymentMarkedPaid`, `BookingCancelled`, ... |
+| `Type` | `string` | `BookingRequested`, `BookingApproved`, `BookingRejected`, `BookingCancelled`, `PaymentMarkedPaid`, ... |
 | `Payload` | `jsonb` | |
 | `Channel` | `string` | `Log` в MVP. |
 | `Status` | `enum` | `Pending`, `Sent`, `Failed`. |
@@ -311,7 +357,7 @@ Seed миграцией.
 ### Модуль `Admin`
 
 #### `AuditLogs`
-Только действия админ/модератора (OQ-34).
+Только действия админ/модератора.
 
 | Поле | Тип | Комментарий |
 |---|---|---|
@@ -335,9 +381,12 @@ Countries 1—* CityChangeRequests
 
 Tours (БД tours)
 Events 1—* EventPhotos (ON DELETE CASCADE)
+Events 1—* Reviews
+Reviews 1—* ReviewReplies (ON DELETE CASCADE)
 Events.GuideId → (no FK) Accounts.Users.Id
 Events.CityId → (no FK) Geography.Cities.Id
 Events.LocationId → (no FK) Geography.Locations.Id
+Reviews.AuthorUserId → (no FK) Accounts.Users.Id
 
 Slots (БД slots)
 Slots.EventId → (no FK) Tours.Events.Id
@@ -359,43 +408,45 @@ NotificationLog.UserId → (no FK) Accounts.Users.Id
 Admin (БД admin)
 AuditLogs.ActorUserId → (no FK) Accounts.Users.Id
 
+
 ## События (MediatR) между модулями
 
 | Событие | Публикует | Слушают | Зачем |
 |---|---|---|---|
 | `UserDeleted` | Accounts | все модули | Пометить/скрыть связанные данные. |
-| `SlotCancelled` | Slots | Bookings | `IsCancelled = true`, `CancelledBy = SlotCancelled`. |
-| `BookingCreated` | Bookings | Slots (инкремент `BookedCount`), Notifications | |
+| `BookingRequested` | Bookings | Notifications | Уведомить гида о заявке. |
+| `BookingApproved` | Bookings | Payments (создать `Payment`), Slots (инкремент `BookedCount`), Notifications | |
+| `BookingRejected` | Bookings | Notifications | Уведомить клиента с причиной. |
 | `BookingCancelled` | Bookings | Slots (декремент), Payments (`IsCancelled = true`), Notifications | |
+| `SlotCancelled` | Slots | Bookings (отмена всех `Approved`/`Requested`), Notifications | |
+| `BookingAttended` | Bookings | Tours (разрешить отзыв) | Пост-MVP. |
 | `PaymentMarkedPaid` | Payments | Notifications | |
 | `PaymentConfirmed` | Payments | Notifications | |
 | `PaymentRefunded` | Payments | Notifications | |
 
-> **OQ-30 (решение):** outbox в MVP **нет**. Риск рассинхрона принимаем. `BookedCount` — ежедневная сверка Hangfire с записью в `AuditLogs` (`Action = BookingCountMismatch`) без автоправки. Полноценный outbox — пост-MVP.
+> Outbox в MVP **нет**. Риск рассинхрона принимаем. `BookedCount` — ежедневная сверка Hangfire с записью в `AuditLogs` без автоправки.
 
-## Реестр решений (OQ)
+## Реестр решений (кратко)
 
-| OQ | Решение |
+| # | Решение |
 |---|---|
-| OQ-21 | `Guides` → `Accounts`. Гид — роль. |
-| OQ-22 | `PaymentDetails` — свободный текст. |
-| OQ-23 | `UserChildren` — шаблон, `BookingChildren` — состав поездки. |
-| OQ-24 | `Locations` soft-delete через `IsActive`. |
-| OQ-25 | `Currency` оставляем, в MVP только `RUB`. |
-| OQ-26 | `Bookings` не хранит статус оплаты. Единственный источник — `Payments.Status`. Отмена записи — флаг `IsCancelled`. |
-| OQ-27 | `BookedCount` денормализуем, сверка Hangfire. |
-| OQ-28 | Один `Payment` на `Booking`. |
-| OQ-29 | `AuditLogs` — да, минимальный. |
-| OQ-30 | Outbox — нет в MVP. |
-| OQ-31 | `AuditLogs` — в модуле `Admin`. |
-| OQ-32 | `Payments.Status` не затирается при отмене; `IsCancelled` + `CancelledAt`. `Cancelled` в статусе — только если оплата не состоялась. |
-| OQ-33 | `EventPhotos` — `ON DELETE CASCADE`. |
-| OQ-34 | `AuditLogs` — только админ/модератор. |
-| OQ-35 | `Refunded` — заявление клиента; спор — через жалобу админу. |
-| OQ-36 | `PaidLocally` — автоматически при создании `Payment` без предоплаты. |
-| OQ-37 | `Phone` обязателен в профиле; при записи подставляется, можно изменить. |
-
-## Дальнейшие шаги
-1. Коммит v1.0.
-2. Architecture Plan (`docs/03-architecture.md`) — Шаг 5.
-3. API Contract (OpenAPI) — параллельно.
+| 1 | `Guides` → `Accounts`. Гид — роль. |
+| 2 | `PaymentDetails` — свободный текст. |
+| 3 | `UserChildren` — шаблон, `BookingChildren` — состав поездки. |
+| 4 | `Locations` soft-delete через `IsActive`. |
+| 5 | `Currency` оставляем, в MVP только `RUB`. |
+| 6 | `Bookings` не хранит статус оплаты — только `Payments.Status`. |
+| 7 | `BookedCount` денормализуем, сверка Hangfire. |
+| 8 | Один `Payment` на `Booking`. |
+| 9 | `AuditLogs` — в модуле `Admin`, только админ/модератор. |
+| 10 | Outbox — нет в MVP. |
+| 11 | `Payments.Status` не затирается при отмене; `IsCancelled` + `CancelledAt`. |
+| 12 | `EventPhotos` — `ON DELETE CASCADE`. |
+| 13 | `Refunded` — заявление клиента; спор через жалобу. |
+| 14 | `PaidLocally` — автоматически без предоплаты. |
+| 15 | `Phone` обязателен в профиле, при записи можно изменить. |
+| 16 | Запись — заявка (`Requested` → `Approved`/`Rejected`), а не мгновенная. |
+| 17 | Отказ гида — с причиной (`RejectReason`). |
+| 18 | Отзыв — только участник, только после завершения (`AttendedAt`). Отзыв можно удалить, гид может ответить. |
+| 19 | Архивные мероприятия видны публично. |
+| 20 | Заглушки под backlog: `Users.CoinBalance`, `Guides.SubscriptionTier`. |
