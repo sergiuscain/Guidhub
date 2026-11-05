@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Guidhub.Modules.Payments.Application\Guidhub.Modules.Payments.Application.csproj" />
+    <ProjectReference Include="..\Guidhub.Modules.Payments.Domain\Guidhub.Modules.Payments.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
