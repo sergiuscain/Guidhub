@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Guidhub.Modules.Slots.Application\Guidhub.Modules.Slots.Application.csproj" />
+    <ProjectReference Include="..\Guidhub.Modules.Slots.Domain\Guidhub.Modules.Slots.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
