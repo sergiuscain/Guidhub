@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Guidhub.Modules.Geography.Application\Guidhub.Modules.Geography.Application.csproj" />
+    <ProjectReference Include="..\Guidhub.Modules.Geography.Domain\Guidhub.Modules.Geography.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
