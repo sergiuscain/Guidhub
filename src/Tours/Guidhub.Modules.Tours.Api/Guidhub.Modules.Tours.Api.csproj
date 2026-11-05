@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Guidhub.Modules.Tours.Application\Guidhub.Modules.Tours.Application.csproj" />
+  </ItemGroup>
+
 </Project>
