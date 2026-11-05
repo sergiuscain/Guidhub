@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Guidhub.Modules.Notifications.Application\Guidhub.Modules.Notifications.Application.csproj" />
+    <ProjectReference Include="..\Guidhub.Modules.Notifications.Domain\Guidhub.Modules.Notifications.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
