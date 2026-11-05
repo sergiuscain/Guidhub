@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\Guidhub.Shared\Guidhub.Shared.csproj" />
+    <ProjectReference Include="..\Guidhub.Modules.Bookings.Domain\Guidhub.Modules.Bookings.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
