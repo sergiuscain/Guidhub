@@ -1,0 +1,6 @@
+@Guidhub.Api_HostAddress = http://localhost:5286
+
+GET {{Guidhub.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -47,5 +47,6 @@
     <Project Path="src/Tours/Guidhub.Modules.Tours.Domain/Guidhub.Modules.Tours.Domain.csproj" Id="90f8db42-7883-444f-907e-bdcf8a9375ce" />
     <Project Path="src/Tours/Guidhub.Modules.Tours.Infrastructure/Guidhub.Modules.Tours.Infrastructure.csproj" Id="f03a5bf0-40e6-43ea-911f-29e148eb4535" />
   </Folder>
+  <Project Path="src/Guidhub.Api/Guidhub.Api.csproj" Id="3f18ecc9-bba9-4b3b-9971-42f26b1cfaea" />
   <Project Path="src/Guidhub.Shared/Guidhub.Shared.csproj" Id="49bff700-5120-4d75-a1ed-f8b3b2231b8c" />
 </Solution>
