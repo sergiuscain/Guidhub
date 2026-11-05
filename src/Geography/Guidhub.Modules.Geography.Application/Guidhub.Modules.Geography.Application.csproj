@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Guidhub.Shared\Guidhub.Shared.csproj" />
     <ProjectReference Include="..\Guidhub.Modules.Geography.Domain\Guidhub.Modules.Geography.Domain.csproj" />
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="FluentValidation" />
   </ItemGroup>
 
 </Project>

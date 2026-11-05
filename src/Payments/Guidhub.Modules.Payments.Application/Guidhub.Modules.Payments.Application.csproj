@@ -10,6 +10,8 @@
     <ProjectReference Include="..\..\Bookings\Guidhub.Modules.Bookings.Application\Guidhub.Modules.Bookings.Application.csproj" />
     <ProjectReference Include="..\..\Guidhub.Shared\Guidhub.Shared.csproj" />
     <ProjectReference Include="..\Guidhub.Modules.Payments.Domain\Guidhub.Modules.Payments.Domain.csproj" />
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="FluentValidation" />
   </ItemGroup>
 
 </Project>

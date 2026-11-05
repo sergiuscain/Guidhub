@@ -24,6 +24,8 @@
     <ProjectReference Include="..\Payments\Guidhub.Modules.Payments.Api\Guidhub.Modules.Payments.Api.csproj" />
     <ProjectReference Include="..\Slots\Guidhub.Modules.Slots.Api\Guidhub.Modules.Slots.Api.csproj" />
     <ProjectReference Include="..\Tours\Guidhub.Modules.Tours.Api\Guidhub.Modules.Tours.Api.csproj" />
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="FluentValidation" />
   </ItemGroup>
 
 </Project>

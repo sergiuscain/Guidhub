@@ -11,6 +11,8 @@
     <ProjectReference Include="..\..\Geography\Guidhub.Modules.Geography.Application\Guidhub.Modules.Geography.Application.csproj" />
     <ProjectReference Include="..\..\Guidhub.Shared\Guidhub.Shared.csproj" />
     <ProjectReference Include="..\Guidhub.Modules.Tours.Domain\Guidhub.Modules.Tours.Domain.csproj" />
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="FluentValidation" />
   </ItemGroup>
 
 </Project>
