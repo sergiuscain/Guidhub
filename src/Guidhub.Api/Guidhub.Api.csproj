@@ -28,6 +28,7 @@
     <ProjectReference Include="..\Tours\Guidhub.Modules.Tours.Api\Guidhub.Modules.Tours.Api.csproj" />
     <PackageReference Include="MediatR" />
     <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>
 
 </Project>
