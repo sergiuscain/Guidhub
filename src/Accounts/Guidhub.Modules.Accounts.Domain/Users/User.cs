@@ -2,6 +2,9 @@ using Guidhub.Shared.Primitives;
 
 namespace Guidhub.Modules.Accounts.Domain.Users;
 
+public enum UserStatus { Active, Deactivated, PendingDeletion, Blocked }
+public enum DeletionInitiator { Self, Admin, Moderator }
+
 public sealed class User : AggregateRoot
 {
     public long TelegramId { get; private set; }
@@ -9,12 +12,24 @@ public sealed class User : AggregateRoot
     public string Username { get; private set; } = default!;
     public string FirstName { get; private set; } = default!;
     public string? LastName { get; private set; }
+    public string? MiddleName { get; private set; }
     public string FullName { get; private set; } = default!;
     public string Phone { get; private set; } = default!;
+    public string? Email { get; private set; }
+    public string? PhotoUrl { get; private set; }
+    public DateOnly? DateOfBirth { get; private set; }
+    public string? BloodType { get; private set; }
+    public string? EmergencyContacts { get; private set; } // jsonb
     public bool IsProfilePublic { get; private set; } = true;
+    public UserStatus Status { get; private set; } = UserStatus.Active;
+    public string? BlockReason { get; private set; }
+    public DateTime? BlockedAt { get; private set; }
+    public Guid? BlockedBy { get; private set; }
     public int CoinBalance { get; private set; }
+    public DateTime? DeletedAt { get; private set; }
+    public DeletionInitiator? DeletionInitiator { get; private set; }
 
-    private User() { } // для EF
+    private User() { }
 
     public static User Create(long telegramId, string username, string firstName, string fullName, string phone)
     {

@@ -1,3 +1,4 @@
+using Guidhub.Modules.Accounts.Domain.Guides;
 using Guidhub.Modules.Accounts.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,10 @@ public sealed class AccountsDbContext : DbContext
     public AccountsDbContext(DbContextOptions<AccountsDbContext> options) : base(options) { }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<Guide> Guides => Set<Guide>();
+    public DbSet<UserChild> UserChildren => Set<UserChild>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
