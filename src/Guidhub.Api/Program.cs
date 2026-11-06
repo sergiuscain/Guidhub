@@ -12,6 +12,7 @@ builder.Services.AddAccountsModule(builder.Configuration);
 var app = builder.Build();
 
 await app.Services.InitializeAccountsModuleAsync();
+app.MapHealthChecks("/health");
 
 if (app.Environment.IsDevelopment())
 {

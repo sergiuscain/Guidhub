@@ -13,6 +13,8 @@ public static class AccountsModule
     {
         services.AddDbContext<AccountsDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("Accounts")));
+            services.AddHealthChecks()
+        .AddDbContextCheck<AccountsDbContext>("accounts-db");
 
         return services;
     }
