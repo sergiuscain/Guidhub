@@ -1,6 +1,8 @@
 using Guidhub.Modules.Accounts.Application.Authentication;
+using Guidhub.Modules.Accounts.Application.Authentication.Command.AuthenticateWithTelegram;
 using Guidhub.Modules.Accounts.Infrastructure.Authentication;
 using Guidhub.Modules.Accounts.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,10 @@ public static class AccountsModule
         services.AddHealthChecks()
             .AddDbContextCheck<AccountsDbContext>("accounts-db");
 
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(AuthenticateWithTelegramCommand).Assembly));
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.AddScoped<ITokenService, TokenService>();
+
         return services;
     }
 
@@ -30,5 +36,11 @@ public static class AccountsModule
         var db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
         await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync(); // TODO: replace with Migrate() before deploy
+    }
+
+    public static IEndpointRouteBuilder MapAccountsModule(this IEndpointRouteBuilder app)
+    {
+        app.MapAccountsAuthEndpoints();
+        return app;
     }
 }
