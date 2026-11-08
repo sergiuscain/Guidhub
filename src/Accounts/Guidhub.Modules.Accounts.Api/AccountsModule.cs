@@ -1,5 +1,6 @@
 using Guidhub.Modules.Accounts.Application.Authentication;
 using Guidhub.Modules.Accounts.Application.Authentication.Command.AuthenticateWithTelegram;
+using Guidhub.Modules.Accounts.Application.Common;
 using Guidhub.Modules.Accounts.Infrastructure.Authentication;
 using Guidhub.Modules.Accounts.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
@@ -16,6 +17,7 @@ public static class AccountsModule
     {
         services.AddDbContext<AccountsDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("Accounts")));
+        services.AddScoped<IAccountsDbContext>(sp => sp.GetRequiredService<AccountsDbContext>());
 
         services.Configure<TelegramAuthOptions>(configuration.GetSection(TelegramAuthOptions.SectionName));
         services.AddScoped<ITelegramAuthService, TelegramAuthService>();

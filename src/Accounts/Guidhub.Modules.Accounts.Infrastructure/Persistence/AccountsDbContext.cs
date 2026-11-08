@@ -1,10 +1,11 @@
+using Guidhub.Modules.Accounts.Application.Common;
 using Guidhub.Modules.Accounts.Domain.Guides;
 using Guidhub.Modules.Accounts.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace Guidhub.Modules.Accounts.Infrastructure.Persistence;
 
-public sealed class AccountsDbContext : DbContext
+public sealed class AccountsDbContext : DbContext, IAccountsDbContext
 {
     public AccountsDbContext(DbContextOptions<AccountsDbContext> options) : base(options) { }
 

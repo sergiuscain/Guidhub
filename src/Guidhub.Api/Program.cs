@@ -1,4 +1,5 @@
 using Guidhub.Modules.Accounts.Api;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,10 +15,12 @@ var app = builder.Build();
 
 await app.Services.InitializeAccountsModuleAsync();
 app.MapHealthChecks("/health");
+app.MapAccountsModule();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();
