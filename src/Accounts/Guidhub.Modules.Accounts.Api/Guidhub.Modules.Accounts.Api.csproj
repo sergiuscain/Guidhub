@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Guidhub.Modules.Accounts.Application\Guidhub.Modules.Accounts.Application.csproj" />
     <ProjectReference Include="..\Guidhub.Modules.Accounts.Infrastructure\Guidhub.Modules.Accounts.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
 
 </Project>
