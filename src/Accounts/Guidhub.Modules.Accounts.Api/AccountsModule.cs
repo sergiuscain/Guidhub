@@ -43,6 +43,7 @@ public static class AccountsModule
     public static IEndpointRouteBuilder MapAccountsModule(this IEndpointRouteBuilder app)
     {
         app.MapAccountsAuthEndpoints();
+        app.MapUserEndpoints();
         return app;
     }
 }
