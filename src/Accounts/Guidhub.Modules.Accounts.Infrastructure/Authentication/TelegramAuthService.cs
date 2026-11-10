@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Guidhub.Modules.Accounts.Application.Authentication;
@@ -19,16 +20,15 @@ public sealed class TelegramAuthService : ITelegramAuthService
         if (string.IsNullOrWhiteSpace(_options.BotToken))
             return false;
 
-        // Проверка свежести auth_date
         var authDate = DateTimeOffset.FromUnixTimeSeconds(data.AuthDate).UtcDateTime;
         if ((DateTime.UtcNow - authDate).TotalSeconds > _options.AuthDataMaxAgeSeconds)
             return false;
 
-        // Собираем data_check_string: все поля кроме hash, отсортированы по ключу, key=value через \n
         var fields = new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
-            ["auth_date"] = data.AuthDate.ToString(),
-            ["id"] = data.Id.ToString()
+            // ОБЯЗАТЕЛЬНО InvariantCulture!
+            ["auth_date"] = data.AuthDate.ToString(CultureInfo.InvariantCulture),
+            ["id"] = data.Id.ToString(CultureInfo.InvariantCulture)
         };
         if (!string.IsNullOrEmpty(data.FirstName)) fields["first_name"] = data.FirstName;
         if (!string.IsNullOrEmpty(data.LastName)) fields["last_name"] = data.LastName;
@@ -37,16 +37,16 @@ public sealed class TelegramAuthService : ITelegramAuthService
 
         var dataCheckString = string.Join("\n", fields.Select(kv => $"{kv.Key}={kv.Value}"));
 
-        // secret_key = SHA256(bot_token)
         var secretKey = SHA256.HashData(Encoding.UTF8.GetBytes(_options.BotToken));
 
-        // HMAC-SHA256(data_check_string, secret_key)
         using var hmac = new HMACSHA256(secretKey);
         var computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(dataCheckString));
         var computedHex = Convert.ToHexString(computedHash).ToLowerInvariant();
 
+        var receivedHash = data.Hash.ToLowerInvariant();
+
         return CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(computedHex),
-            Encoding.UTF8.GetBytes(data.Hash.ToLowerInvariant()));
+            Encoding.UTF8.GetBytes(receivedHash));
     }
 }
