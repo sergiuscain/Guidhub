@@ -45,4 +45,27 @@ public sealed class User : AggregateRoot
             UpdatedAt = DateTime.UtcNow
         };
     }
+    public void UpdateProfile(
+    string firstName,
+    string? lastName,
+    string? middleName,
+    string phone,
+    string? email,
+    DateOnly? dateOfBirth,
+    string? bloodType,
+    bool isProfilePublic)
+    {
+        FirstName = firstName;
+        LastName = lastName;
+        MiddleName = middleName;
+        FullName = $"{lastName} {firstName} {middleName}".Trim();
+        if (string.IsNullOrWhiteSpace(FullName)) FullName = firstName; // fallback
+
+        Phone = phone;
+        Email = email;
+        DateOfBirth = dateOfBirth;
+        BloodType = bloodType;
+        IsProfilePublic = isProfilePublic;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }
