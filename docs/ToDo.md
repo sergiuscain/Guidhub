@@ -9,17 +9,6 @@
 
 ## В плане
 
-### 5.1. DELETE /users/me (soft-delete)
-  - tags: [accounts, api]
-  - priority: critical
-  - defaultExpanded: false
-  - steps:
-      - [ ] Добавить метод в User: MarkForDeletion(DeletionInitiator initiator)
-      - [ ] Handler + endpoint DELETE /api/v1/users/me
-      - [ ] Проверить, что GET /users/me после удаления возвращает 401/404
-      - [ ] dotnet build зелёный, коммит
-  - description: Закрывает хвост Этапа 5. По ERD — Users.DeletedAt + Status = PendingDeletion + DeletionInitiator = Self. Публичные страницы скрываются, вход блокируется. Физическое удаление через 30 дней — Hangfire (задача 13.2).
-
 ### 5.1. Валидация профиля (FluentValidation)
   - tags: [accounts, validation]
   - priority: high
@@ -28,30 +17,30 @@
       - [ ] UpdateProfileCommandValidator
       - [ ] Подключить в pipeline (ValidationBehavior, если ещё нет)
       - [ ] Проверить 400 на невалидные данные
-  - description: Валидаторы для PUT /users/me. Обязательные Phone (формат), FullName (не пустой). Опциональные Email (формат, если задан), DateOfBirth (не в будущем). Регистрация валидаторов в Accounts.Application.
+  - description: Валидаторы для PUT /users/me. Обязательные Phone (формат), FullName (не пустой). Опциональные Email (формат), DateOfBirth (не в будущем). Регистрация валидаторов в Accounts.Application.
 
-### 6.1. Сущности Geography + seed
+### 6.1. Сущности Geography (Country, Region, City, Location) + seed
   - tags: [geography, domain, infra]
   - priority: critical
   - defaultExpanded: false
   - steps:
-      - [ ] Country, City, Location, CityChangeRequest в Geography.Domain
+      - [ ] Country, Region, City, Location, CityChangeRequest в Geography.Domain
       - [ ] GeographyDbContext + IEntityTypeConfiguration (индексы из schema.dbml)
-      - [ ] Seed данные (Россия/Турция/Египет + города)
+      - [ ] Seed данные (Россия -> Крым -> Симферополь -> Парк; США -> Калифорния -> Лос-Анджелес)
       - [ ] GeographyModule в Geography.Api (AddGeographyModule + InitializeGeographyModuleAsync)
       - [ ] Подключить в Program.cs
       - [ ] dotnet build зелёный, коммит
-  - description: Первый шаг Этапа 6. Строго по docs/schema.dbml (TableGroup "Geography"). EnsureDeleted + EnsureCreated при старте (как в Accounts).
+  - description: Первый шаг Этапа 6. Новая иерархия: Страна -> Регион -> Город -> Локация. EnsureDeleted + EnsureCreated при старте.
 
 ### 6.2. Публичные эндпоинты Geography
   - tags: [geography, api]
   - priority: high
   - defaultExpanded: false
   - steps:
-      - [ ] Queries + Handlers (MediatR)
+      - [ ] Queries + Handlers (MediatR) для получения стран и регионов
       - [ ] Endpoints + MapGeographyModule
       - [ ] Проверить через Scalar
-  - description: Без авторизации. GET /api/v1/countries, GET /api/v1/countries/{id}/cities, GET /api/v1/cities/{id}/locations. Только IsActive = true.
+  - description: GET /api/v1/countries, GET /api/v1/countries/{id}/regions, GET /api/v1/regions/{id}/cities, GET /api/v1/cities/{id}/locations. Только IsActive = true.
 
 ### 6.3. Создание локации гидом
   - tags: [geography, api, guides]
@@ -62,18 +51,17 @@
       - [ ] Handler с проверкой дубликата
       - [ ] Endpoint с [Authorize]
       - [ ] Коммит
-  - description: POST /api/v1/cities/{id}/locations. Только пользователь с ролью Guide. Проверка на дубликат по NormalizedName среди активных локаций города (частичный уникальный индекс WHERE IsActive = true — проверка в Application). CreatedByUserId = текущий user.
+  - description: POST /api/v1/cities/{id}/locations. Только роль Guide. Проверка на дубликат по NormalizedName.
 
-### 6.4. Заявка на новый город
+### 6.4. Заявка на новый город / регион
   - tags: [geography, api]
   - priority: medium
   - defaultExpanded: false
   - steps:
       - [ ] CreateCityChangeRequestCommand + Handler
       - [ ] Endpoint с [Authorize]
-      - [ ] Заглушка approve/reject (Admin)
       - [ ] Коммит
-  - description: POST /api/v1/city-change-requests — гид просит добавить город. Проверка дубликата NormalizedName в рамках страны. Админские эндпоинты approve/reject — пока заглушка (полноценно в Этапе 12).
+  - description: POST /api/v1/city-change-requests. Если гиду нужен город, которого нет, он предлагает его. Указывает страну и (опционально) регион. Админские эндпоинты approve/reject — в Этапе 12.
 
 ### 7.1. Сущности Tours (Event, EventPhoto)
   - tags: [tours, domain]
@@ -84,7 +72,7 @@
       - [ ] ToursDbContext + конфигурации
       - [ ] ToursModule + Program.cs
       - [ ] Коммит
-  - description: По docs/schema.dbml (TableGroup "Tours"). EventPhoto ON DELETE CASCADE. Event.Status: Draft/Published/Archived. ToursDbContext с HasDefaultSchema("tours").
+  - description: По docs/schema.dbml. EventPhoto ON DELETE CASCADE. Event.Status: Draft/Published/Archived.
 
 ### 7.2. CRUD мероприятий для гида
   - tags: [tours, api]
@@ -94,7 +82,7 @@
       - [ ] Create/Update/Publish/Delete команды
       - [ ] Endpoints с [Authorize] (роль Guide)
       - [ ] Коммит
-  - description: Гид создаёт/редактирует/публикует свои Event. Soft-delete через DeletedAt. Гид видит только свои (GuideId = sub из JWT). Публикация: Draft -> Published.
+  - description: Гид создаёт/редактирует/публикует свои Event. Soft-delete. Гид видит только свои. Публикация: Draft -> Published.
 
 ### 7.3. Публичные эндпоинты Tours
   - tags: [tours, api]
@@ -110,7 +98,7 @@
       - [ ] SlotsModule + Program.cs
       - [ ] Create/Update/Cancel команды + endpoints
       - [ ] Коммит
-  - description: По docs/schema.dbml (TableGroup "Slots"). BookedCount — денормализация. Валидация StartsAt (не в прошлом), Capacity > 0. Создание слотов только для своих Event.
+  - description: По docs/schema.dbml. BookedCount — денормализация. Валидация StartsAt (не в прошлом), Capacity > 0. Создание слотов только для своих Event.
 
 ### 8.2. Публичные слоты
   - tags: [slots, api]
@@ -126,7 +114,7 @@
       - [ ] BookingsDbContext + конфигурации
       - [ ] BookingsModule + Program.cs
       - [ ] Коммит
-  - description: По docs/schema.dbml (TableGroup "Bookings"). Booking + BookingChildren (ON DELETE CASCADE). Статусы: Requested/Approved/Rejected/Cancelled. AttendedAt.
+  - description: По docs/schema.dbml. Статусы: Requested/Approved/Rejected/Cancelled. AttendedAt.
 
 ### 9.2. Заявка клиента на слот
   - tags: [bookings, api]
@@ -137,7 +125,7 @@
       - [ ] Handler + публикация события BookingRequested
       - [ ] Endpoint
       - [ ] Коммит
-  - description: POST /api/v1/slots/{id}/bookings. [Authorize]. AdultsCount, ChildrenCount, Phone (из профиля, можно изменить), Comment. Status = Requested.
+  - description: POST /api/v1/slots/{id}/bookings. [Authorize]. AdultsCount, ChildrenCount, Phone, Comment. Status = Requested.
 
 ### 9.3. Подтверждение/отказ гида
   - tags: [bookings, api]
@@ -148,12 +136,12 @@
       - [ ] Reject endpoint с RejectReason
       - [ ] Публикация BookingApproved / BookingRejected
       - [ ] Коммит
-  - description: POST /api/v1/bookings/{id}/approve и /reject. Approve -> Approved + событие BookingApproved (Payments создаст Payment, Slots инкремент). Reject -> Rejected + RejectReason.
+  - description: POST /api/v1/bookings/{id}/approve и /reject. Approve -> Approved + событие (Payments создаст Payment, Slots инкремент). Reject -> Rejected + RejectReason.
 
 ### 9.4. Отмена записи
   - tags: [bookings, api]
   - priority: medium
-  - description: POST /api/v1/bookings/{id}/cancel. Клиент (только до оплаты) или гид (на любом статусе). IsCancelled = true, CancelledBy = Client/Guide. Событие BookingCancelled (Slots декремент, Payments IsCancelled).
+  - description: POST /api/v1/bookings/{id}/cancel. Клиент (только до оплаты) или гид (всегда). IsCancelled = true, CancelledBy = Client/Guide. Событие BookingCancelled.
 
 ### 9.5. Обработчики событий Bookings
   - tags: [bookings, events]
@@ -175,7 +163,7 @@
       - [ ] PaymentsModule + Program.cs
       - [ ] Обработчик BookingApproved -> создать Payment
       - [ ] Коммит
-  - description: По docs/schema.dbml (TableGroup "Payments"). Один Payment на Booking (unique). Status: PendingPayment/Paid/Confirmed/PaidLocally/Cancelled/Refunded. Создаётся по BookingApproved (или сразу PaidLocally, если без предоплаты).
+  - description: По docs/schema.dbml. Один Payment на Booking. Создаётся по BookingApproved (или PaidLocally, если без предоплаты).
 
 ### 10.2. Клиент пометил «Оплатил»
   - tags: [payments, api]
@@ -185,12 +173,12 @@
 ### 10.3. Гид подтвердил оплату
   - tags: [payments, api]
   - priority: medium
-  - description: POST /api/v1/payments/{id}/confirm. Только гид-владелец (или админ). Paid -> Confirmed, GuideConfirmedAt, ConfirmedByUserId. Событие PaymentConfirmed. Разрешено сразу Confirmed (минуя Paid).
+  - description: POST /api/v1/payments/{id}/confirm. Только гид-владелец (или админ). Paid -> Confirmed. Событие PaymentConfirmed.
 
 ### 10.4. Возврат
   - tags: [payments, api]
   - priority: low
-  - description: POST /api/v1/payments/{id}/mark-refunded. Клиент помечает «Получил возврат» (RefundedMarkedBy = Client). Модератор — по документам. Админ — всегда. Status -> Refunded.
+  - description: POST /api/v1/payments/{id}/mark-refunded. Клиент помечает «Получил возврат». Status -> Refunded.
 
 ### 11.1. NotificationLog + обработчики (заглушка)
   - tags: [notifications, domain]
@@ -201,32 +189,32 @@
       - [ ] Обработчики событий (пишут в БД, Channel = Log)
       - [ ] NotificationsModule + Program.cs
       - [ ] Коммит
-  - description: По docs/schema.dbml (TableGroup "Notifications"). NotificationLog с Channel = Log. Обработчики BookingRequested/Approved/Rejected/Cancelled, PaymentMarkedPaid/Confirmed/Refunded — просто пишут в БД. Реальная отправка в TG — пост-MVP.
+  - description: По docs/schema.dbml. Просто пишут в БД. Реальная отправка в TG — пост-MVP.
 
 ### 12.1. AuditLogs
   - tags: [admin, domain]
   - priority: low
-  - description: По docs/schema.dbml (TableGroup "Admin"). AuditLogs для действий админ/модератора. AdminDbContext.
+  - description: По docs/schema.dbml. AuditLogs для действий админ/модератора. AdminDbContext.
 
 ### 12.2. Блокировки пользователей/гидов
   - tags: [admin, api]
   - priority: low
-  - description: POST /api/v1/admin/users/{id}/block, /unblock, POST /api/v1/admin/guides/{id}/suspend. Только Admin/Moderator. Пишет в AuditLogs. Публикует UserDeleted/GuideSuspended.
+  - description: POST /api/v1/admin/users/{id}/block, /unblock, POST /api/v1/admin/guides/{id}/suspend. Только Admin/Moderator. Пишет в AuditLogs.
 
 ### 13.1. Настройка Hangfire
   - tags: [infra, hangfire]
   - priority: low
-  - description: Подключить Hangfire (пакеты уже в Directory.Packages.props). Отдельная БД guidhub_hangfire или схема в одной из БД. Dashboard защищён.
+  - description: Подключить Hangfire. Отдельная БД guidhub_hangfire или схема в одной из БД. Dashboard защищён.
 
 ### 13.2. Ежедневная очистка DeletedAt
   - tags: [hangfire, accounts]
   - priority: low
-  - description: Job раз в сутки: найти Users с DeletedAt <= now - 30 дней, физически удалить. Зависит от 5.1 (DELETE /users/me).
+  - description: Job раз в сутки: найти Users с DeletedAt <= now - 30 дней, физически удалить.
 
 ### 13.3. Сверка BookedCount
   - tags: [hangfire, slots]
   - priority: low
-  - description: Job раз в сутки: сверить Slots.BookedCount с COUNT(Bookings WHERE Status = Approved AND IsCancelled = false). При расхождении — запись в AuditLogs (без автоправки в MVP).
+  - description: Job раз в сутки: сверить Slots.BookedCount с COUNT(Bookings WHERE Status = Approved AND IsCancelled = false).
 
 ### 14.1. Фронтенд: каркас (React + TS + Vite)
   - tags: [frontend]
@@ -263,7 +251,7 @@
 ### Этап 2. Пакеты и инфраструктура
   - tags: [infra]
   - priority: high
-  - description: MediatR, FluentValidation, EF Core + Npgsql, Hangfire, JwtBearer. Guidhub.Shared (Entity, AggregateRoot, Result, Error, ValueObject, EntityId).
+  - description: MediatR, FluentValidation, EF Core + Npgsql, Hangfire, JwtBearer. Guidhub.Shared.
 
 ### Этап 3. Первая вертикаль (Health + EF)
   - tags: [infra, api]
@@ -273,14 +261,19 @@
 ### Этап 4. Аутентификация (Telegram + JWT)
   - tags: [auth, api]
   - priority: critical
-  - description: User, Role, UserRole, Guide, UserChild. TelegramAuthService. POST /api/v1/auth/telegram (JWT в куку). JWT middleware в Program.cs. GET /api/v1/users/me.
+  - description: User, Role, UserRole, Guide, UserChild. TelegramAuthService. POST /api/v1/auth/telegram (JWT в куку). JWT middleware в Program.cs. Dev-login для тестов.
 
-### 5.1. Профиль пользователя (GET/PUT)
+### 5.1. Профиль пользователя и удаление
   - tags: [accounts, api]
   - priority: high
-  - description: GET /api/v1/users/me, PUT /api/v1/users/me. User.UpdateProfile.
+  - description: GET /api/v1/users/me, PUT /api/v1/users/me, DELETE /api/v1/users/me (soft-delete). Toggle privacy (PATCH). User.UpdateProfile.
 
-### 5.3. Стать гидом
+### 5.2. Дети в профиле
+  - tags: [accounts, api]
+  - priority: high
+  - description: GET/POST/DELETE /api/v1/users/me/children. Без поля UserId (берется из токена).
+
+### 5.3. Стать гидом и Публичные профили
   - tags: [accounts, guides, api]
   - priority: high
-  - description: POST /api/v1/guides/become. Guide.Create + роль Guide через UserRoles.
+  - description: POST /api/v1/guides/become. GET /api/v1/public/users/{username} (с учетом IsProfilePublic).

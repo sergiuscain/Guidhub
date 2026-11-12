@@ -1,5 +1,5 @@
 // Guidhub — Database Schema (DBML)
-// Источник: ERD v1.1 + реальный код Accounts.
+// Источник: ERD v1.2 + реальный код Accounts.
 // Database-per-module: у каждого модуля своя БД. Внутри БД — schema = имя модуля.
 // ВАЖНО: Ref только внутри модуля (физические FK). Между модулями FK НЕТ — связи логические, описаны в Note.
 
@@ -10,7 +10,7 @@ Project guidhub {
 
 // ============================================================
 // ACCOUNTS (БД: guidhub_accounts, schema: accounts)
-// Статус: РЕАЛИЗОВАНО (кроме удаления/валидации — см. todo.md)
+// Статус: РЕАЛИЗОВАНО
 // ============================================================
 
 TableGroup "Accounts — guidhub_accounts" {
@@ -58,7 +58,6 @@ Table users [headercolor: #27AE60] {
   schema: accounts
   Правила: deleted_at -> status = PendingDeletion; физическое удаление через 30 дней (Hangfire).
   Восстановление: Self — только сам пользователь; Admin/Moderator — только админ/модератор.
-  EmergencyContacts в C# — string?, в EF — jsonb.
   '''
 }
 
@@ -66,27 +65,17 @@ Table roles [headercolor: #27AE60] {
   id int [pk, increment]
   name varchar(32) [not null, unique]
   display_name varchar(64) [not null]
-
-  Note: '''
-  schema: accounts
-  Seed (HasData): 1=User, 2=Guide, 3=Moderator, 4=Admin.
-  НЕ наследует Entity — нет created_at/updated_at.
-  '''
+  Note: 'schema: accounts. Seed: 1=User, 2=Guide, 3=Moderator, 4=Admin.'
 }
 
 Table user_roles [headercolor: #27AE60] {
   user_id uuid [not null]
   role_id int [not null]
   assigned_at timestamptz [not null]
-
   indexes {
     (user_id, role_id) [pk]
   }
-
-  Note: '''
-  schema: accounts
-  НЕ наследует Entity. Составной PK (user_id, role_id).
-  '''
+  Note: 'schema: accounts'
 }
 
 Table guides [headercolor: #27AE60] {
@@ -101,12 +90,10 @@ Table guides [headercolor: #27AE60] {
   suspended_by uuid
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
-
   indexes {
     user_id [unique]
     status
   }
-
   Note: 'schema: accounts'
 }
 
@@ -116,23 +103,18 @@ Table user_children [headercolor: #27AE60] {
   full_name varchar(256) [not null]
   date_of_birth date
   created_at timestamptz [not null]
-  updated_at timestamptz [not null, note: 'Есть в коде (Entity), в ERD v1.1 не указан']
-
+  updated_at timestamptz [not null, note: 'Есть в коде (Entity)']
   indexes {
     user_id
   }
-
-  Note: '''
-  schema: accounts
-  Шаблон детей в профиле. Состав поездки — в bookings.booking_children (каждый раз заново).
-  '''
+  Note: 'schema: accounts. Шаблон детей в профиле.'
 }
 
-// Физические FK внутри Accounts (есть в БД)
 Ref: users.id < user_roles.user_id
 Ref: roles.id < user_roles.role_id
 Ref: users.id < guides.user_id
 Ref: users.id < user_children.user_id
+
 
 // ============================================================
 // GEOGRAPHY (БД: guidhub_geography, schema: geography)
@@ -141,9 +123,10 @@ Ref: users.id < user_children.user_id
 
 TableGroup "Geography — guidhub_geography" {
   countries
+  regions
   cities
   locations
-  city_change_requests
+  geography_change_requests
 }
 
 Table countries [headercolor: #3498DB] {
@@ -151,22 +134,34 @@ Table countries [headercolor: #3498DB] {
   name varchar(128) [not null]
   code varchar(2) [not null, unique, note: 'ISO 3166-1 alpha-2']
   is_active boolean [not null, default: true]
+  Note: 'schema: geography. Seed: Россия, США, Таиланд, Турция.'
+}
 
-  Note: 'schema: geography. Seed: Россия, Турция, Египет + города.'
+Table regions [headercolor: #3498DB] {
+  id int [pk, increment]
+  country_id int [not null]
+  name varchar(128) [not null]
+  normalized_name varchar(128) [not null, note: 'Lowercase, без пробелов для поиска дублей']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  
+  indexes {
+    (country_id, normalized_name) [unique]
+  }
+  Note: 'schema: geography. Пример: Таиланд -> Пхукет. (Опционально: можно сделать регион "Все")'
 }
 
 Table cities [headercolor: #3498DB] {
   id int [pk, increment]
-  country_id int [not null]
+  region_id int [not null]
   name varchar(128) [not null]
   normalized_name varchar(128) [not null, note: 'Lowercase, без пробелов']
   is_active boolean [not null, default: true]
   created_at timestamptz [not null]
 
   indexes {
-    (country_id, normalized_name) [unique]
+    (region_id, normalized_name) [unique]
   }
-
   Note: 'schema: geography'
 }
 
@@ -182,29 +177,28 @@ Table locations [headercolor: #3498DB] {
 
   Note: '''
   schema: geography
+  Локации (пляжи, горы, парки) создают сами гиды.
   Частичный уникальный индекс: (city_id, normalized_name) WHERE is_active = true.
-  DBML не выражает частичные индексы — проверка в Application/EF.
   '''
 }
 
-Table city_change_requests [headercolor: #3498DB] {
+Table geography_change_requests [headercolor: #3498DB] {
   id uuid [pk]
-  country_id int [not null]
-  requested_name varchar(128) [not null]
-  normalized_name varchar(128) [not null]
   requested_by_user_id uuid [not null, note: 'Без FK (Accounts)']
+  requested_text varchar(512) [not null, note: 'Свободный текст: "Пхукет, Таиланд"']
+  comment text [note: 'Опционально: зачем нужно']
   status varchar(16) [not null, default: 'Pending', note: 'Pending | Approved | Rejected']
   moderator_comment varchar(512)
-  reviewed_by_user_id uuid
+  reviewed_by_user_id uuid [note: 'Админ, который рассмотрел']
   reviewed_at timestamptz
   created_at timestamptz [not null]
-
-  Note: 'schema: geography'
+  Note: 'schema: geography. Админ вручную добавляет страну/регион/город.'
 }
 
-Ref: countries.id < cities.country_id
+Ref: countries.id < regions.country_id
+Ref: regions.id < cities.region_id
 Ref: cities.id < locations.city_id
-Ref: countries.id < city_change_requests.country_id
+
 
 // ============================================================
 // TOURS (БД: guidhub_tours, schema: tours)
@@ -222,6 +216,7 @@ Table events [headercolor: #9B59B6] {
   id uuid [pk]
   guide_id uuid [not null, note: 'Без FK (Accounts)']
   country_id int [not null, note: 'Без FK (Geography)']
+  region_id int [not null, note: 'Без FK (Geography)']
   city_id int [not null, note: 'Без FK (Geography)']
   location_id uuid [not null, note: 'Без FK (Geography)']
   title varchar(256) [not null]
@@ -242,7 +237,6 @@ Table events [headercolor: #9B59B6] {
     status
     deleted_at
   }
-
   Note: 'schema: tours. Архивные (Archived) видны публично.'
 }
 
@@ -252,8 +246,7 @@ Table event_photos [headercolor: #9B59B6] {
   url varchar(512) [not null]
   sort_order int [not null]
   created_at timestamptz [not null]
-
-  Note: 'schema: tours. До 5 фото на event (проверка в Application). ON DELETE CASCADE.'
+  Note: 'schema: tours. До 5 фото на event. ON DELETE CASCADE.'
 }
 
 Table reviews [headercolor: #9B59B6] {
@@ -266,13 +259,7 @@ Table reviews [headercolor: #9B59B6] {
   deleted_at timestamptz
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
-
-  Note: '''
-  schema: tours
-  Пост-MVP, модель заложена.
-  Частичный уникальный индекс: (event_id, author_user_id) WHERE is_deleted = false.
-  Правило: только участник (Bookings.AttendedAt IS NOT NULL) и только после завершения.
-  '''
+  Note: 'schema: tours. Пост-MVP.'
 }
 
 Table review_replies [headercolor: #9B59B6] {
@@ -281,7 +268,6 @@ Table review_replies [headercolor: #9B59B6] {
   author_user_id uuid [not null, note: 'Без FK (Accounts). Гид']
   text text [not null]
   created_at timestamptz [not null]
-
   Note: 'schema: tours. Пост-MVP. ON DELETE CASCADE.'
 }
 
@@ -291,7 +277,6 @@ Ref: reviews.id < review_replies.review_id
 
 // ============================================================
 // SLOTS (БД: guidhub_slots, schema: slots)
-// Статус: ПЛАН (Этап 8)
 // ============================================================
 
 TableGroup "Slots — guidhub_slots" {
@@ -304,24 +289,20 @@ Table slots [headercolor: #E67E22] {
   guide_id uuid [not null, note: 'Денормализация. Без FK (Accounts)']
   starts_at timestamptz [not null]
   capacity int [not null]
-  booked_count int [not null, default: 0, note: 'Денормализация. Сверка Hangfire']
+  booked_count int [not null, default: 0, note: 'Денормализация']
   status varchar(16) [not null, default: 'Active', note: 'Active | Full | Past | Cancelled']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
-
   indexes {
     event_id
     guide_id
     starts_at
     status
   }
-
-  Note: 'schema: slots. BookedCount обновляется событиями + ежедневная сверка Hangfire (алерт в AuditLogs, без автоправки в MVP).'
 }
 
 // ============================================================
 // BOOKINGS (БД: guidhub_bookings, schema: bookings)
-// Статус: ПЛАН (Этап 9)
 // ============================================================
 
 TableGroup "Bookings — guidhub_bookings" {
@@ -337,7 +318,7 @@ Table bookings [headercolor: #E74C3C] {
   client_user_id uuid [not null, note: 'Без FK (Accounts)']
   adults_count int [not null]
   children_count int [not null]
-  phone varchar(32) [not null, note: 'Из профиля, можно изменить для записи']
+  phone varchar(32) [not null]
   comment text
   status varchar(16) [not null, default: 'Requested', note: 'Requested | Approved | Rejected | Cancelled']
   reject_reason varchar(512)
@@ -345,11 +326,10 @@ Table bookings [headercolor: #E74C3C] {
   rejected_by_user_id uuid
   is_cancelled boolean [not null, default: false]
   cancelled_at timestamptz
-  cancelled_by varchar(16) [note: 'Client | Guide | SlotCancelled | Admin']
-  attended_at timestamptz [note: 'Для отзывов']
+  cancelled_by varchar(16)
+  attended_at timestamptz
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
-
   indexes {
     slot_id
     client_user_id
@@ -358,13 +338,6 @@ Table bookings [headercolor: #E74C3C] {
     is_cancelled
     attended_at
   }
-
-  Note: '''
-  schema: bookings
-  Статуса оплаты здесь НЕТ — только в Payments.
-  Requested -> Approved/Rejected. Cancelled — после Approved (IsCancelled = true).
-  AttendedAt проставляется после StartsAt слота (в MVP — гидом или при Past).
-  '''
 }
 
 Table booking_children [headercolor: #E74C3C] {
@@ -372,17 +345,15 @@ Table booking_children [headercolor: #E74C3C] {
   booking_id uuid [not null]
   full_name varchar(256) [not null]
   date_of_birth date
-  source_user_child_id uuid [note: 'Ссылка на UserChildren (без FK). Для трассировки']
+  source_user_child_id uuid
   created_at timestamptz [not null]
-
-  Note: 'schema: bookings. Состав поездки — каждый раз заново. ON DELETE CASCADE.'
+  Note: 'schema: bookings. ON DELETE CASCADE.'
 }
 
 Ref: bookings.id < booking_children.booking_id
 
 // ============================================================
 // PAYMENTS (БД: guidhub_payments, schema: payments)
-// Статус: ПЛАН (Этап 10)
 // ============================================================
 
 TableGroup "Payments — guidhub_payments" {
@@ -397,31 +368,22 @@ Table payments [headercolor: #16A085] {
   status varchar(16) [not null, default: 'PendingPayment', note: 'PendingPayment | Paid | Confirmed | PaidLocally | Cancelled | Refunded']
   client_marked_paid_at timestamptz
   guide_confirmed_at timestamptz
-  confirmed_by_user_id uuid [note: 'Гид или админ']
+  confirmed_by_user_id uuid
   is_cancelled boolean [not null, default: false]
   cancelled_at timestamptz
   refunded_at timestamptz
-  refunded_marked_by varchar(16) [note: 'Client | Moderator | Admin']
+  refunded_marked_by varchar(16)
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
-
   indexes {
     booking_id [unique]
     status
     is_cancelled
   }
-
-  Note: '''
-  schema: payments
-  При отмене после Paid/Confirmed статус НЕ затирается: IsCancelled = true + CancelledAt.
-  PaidLocally — автоматически без предоплаты.
-  История статусов — пост-MVP.
-  '''
 }
 
 // ============================================================
 // NOTIFICATIONS (БД: guidhub_notifications, schema: notifications)
-// Статус: ПЛАН (Этап 11 — заглушка)
 // ============================================================
 
 TableGroup "Notifications — guidhub_notifications" {
@@ -431,19 +393,16 @@ TableGroup "Notifications — guidhub_notifications" {
 Table notification_log [headercolor: #7F8C8D] {
   id uuid [pk]
   user_id uuid [not null, note: 'Без FK (Accounts)']
-  type varchar(64) [not null, note: 'BookingRequested | BookingApproved | ...']
+  type varchar(64) [not null]
   payload jsonb [not null]
   channel varchar(16) [not null, default: 'Log']
   status varchar(16) [not null, default: 'Pending', note: 'Pending | Sent | Failed']
   created_at timestamptz [not null]
   sent_at timestamptz
-
-  Note: 'schema: notifications. Заглушка в MVP (Channel = Log).'
 }
 
 // ============================================================
 // ADMIN (БД: guidhub_admin, schema: admin)
-// Статус: ПЛАН (Этап 12)
 // ============================================================
 
 TableGroup "Admin — guidhub_admin" {
@@ -453,33 +412,9 @@ TableGroup "Admin — guidhub_admin" {
 Table audit_logs [headercolor: #34495E] {
   id uuid [pk]
   actor_user_id uuid [not null, note: 'Без FK (Accounts)']
-  action varchar(64) [not null, note: 'BlockUser | UnblockUser | ConfirmPayment | ...']
-  entity_type varchar(32) [not null, note: 'User | Booking | Payment | Guide | Slot']
+  action varchar(64) [not null]
+  entity_type varchar(32) [not null]
   entity_id uuid [not null]
   payload jsonb
   created_at timestamptz [not null]
-
-  Note: 'schema: admin. Только действия админ/модератора.'
 }
-
-// ============================================================
-// Логические связи МЕЖДУ модулями (НЕ физические FK!)
-// В БД этих ограничений нет. Согласованность — через MediatR-события.
-// ============================================================
-// events.guide_id            -> accounts.users.id
-// events.country_id          -> geography.countries.id
-// events.city_id             -> geography.cities.id
-// events.location_id         -> geography.locations.id
-// reviews.author_user_id     -> accounts.users.id
-// slots.event_id             -> tours.events.id
-// slots.guide_id             -> accounts.users.id
-// bookings.slot_id           -> slots.slots.id
-// bookings.event_id          -> tours.events.id
-// bookings.guide_id          -> accounts.users.id
-// bookings.client_user_id    -> accounts.users.id
-// payments.booking_id        -> bookings.bookings.id (unique)
-// notification_log.user_id   -> accounts.users.id
-// audit_logs.actor_user_id   -> accounts.users.id
-// locations.created_by_user_id -> accounts.users.id
-// city_change_requests.requested_by_user_id -> accounts.users.id
-// user_children -> booking_children.source_user_child_id (трассировка)
