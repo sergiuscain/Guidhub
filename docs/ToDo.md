@@ -24,7 +24,7 @@
   - priority: critical
   - defaultExpanded: false
   - steps:
-      - [ ] Country, Region, City, Location, CityChangeRequest в Geography.Domain
+      - [ ] Country, Region, City, Location, GeographyChangeRequest в Geography.Domain
       - [ ] GeographyDbContext + IEntityTypeConfiguration (индексы из schema.dbml)
       - [ ] Seed данные (Россия -> Крым -> Симферополь -> Парк; США -> Калифорния -> Лос-Анджелес)
       - [ ] GeographyModule в Geography.Api (AddGeographyModule + InitializeGeographyModuleAsync)
@@ -53,15 +53,15 @@
       - [ ] Коммит
   - description: POST /api/v1/cities/{id}/locations. Только роль Guide. Проверка на дубликат по NormalizedName.
 
-### 6.4. Заявка на новый город / регион
+### 6.4. Заявка на изменение географии (свободный текст)
   - tags: [geography, api]
   - priority: medium
   - defaultExpanded: false
   - steps:
-      - [ ] CreateCityChangeRequestCommand + Handler
-      - [ ] Endpoint с [Authorize]
+      - [ ] CreateGeographyChangeRequestCommand + Handler
+      - [ ] Endpoint POST /api/v1/geography/requests с [Authorize]
       - [ ] Коммит
-  - description: POST /api/v1/city-change-requests. Если гиду нужен город, которого нет, он предлагает его. Указывает страну и (опционально) регион. Админские эндпоинты approve/reject — в Этапе 12.
+  - description: POST /api/v1/geography/requests. Гид пишет в свободной форме ("Пхукет, Таиланд"), что ему не хватает для создания мероприятия. Заявка падает в БД со статусом Pending. Ты (Админ) вручную создаешь нужные страны/регионы/города и закрываешь заявку. Админские эндпоинты approve/reject — в Этапе 12.
 
 ### 7.1. Сущности Tours (Event, EventPhoto)
   - tags: [tours, domain]
