@@ -1,3 +1,4 @@
+using Guidhub.Modules.Accounts.Application.Users.Children;
 using Guidhub.Modules.Accounts.Application.Users.Commands.DeleteMyProfile;
 using Guidhub.Modules.Accounts.Application.Users.Commands.UpdateMyProfile;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
@@ -42,6 +43,30 @@ public static class UserEndpoints
             // Удаляем куку, чтобы пользователь сразу разлогинился
             http.Response.Cookies.Delete("guidhub_auth");
 
+            return Results.NoContent();
+        });
+
+
+        var childrenGroup = group.MapGroup("/me/children");
+
+        childrenGroup.MapGet("/", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            var userId = GetUserId(principal);
+            return Results.Ok(await mediator.Send(new GetMyChildrenQuery(userId), ct));
+        });
+
+        childrenGroup.MapPost("/", async (AddChildRequest request, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            var userId = GetUserId(principal);
+            var command = new AddChildCommand(userId, request.FullName, request.DateOfBirth);
+            var childId = await mediator.Send(command, ct);
+            return Results.Ok(new { childId });
+        });
+
+        childrenGroup.MapDelete("/{childId:guid}", async (Guid childId, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            var userId = GetUserId(principal);
+            await mediator.Send(new RemoveChildCommand(userId, childId), ct);
             return Results.NoContent();
         });
 
