@@ -78,4 +78,9 @@ public sealed class User : AggregateRoot
         DeletionInitiator = initiator;
         UpdatedAt = DateTime.UtcNow;
     }
+    public void SetPrivacy(bool isPublic)
+    {
+        IsProfilePublic = isPublic;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

@@ -2,6 +2,7 @@ using Guidhub.Modules.Accounts.Application.Users.Children;
 using Guidhub.Modules.Accounts.Application.Users.Commands.DeleteMyProfile;
 using Guidhub.Modules.Accounts.Application.Users.Commands.UpdateMyProfile;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
+using Guidhub.Modules.Accounts.Application.Users.Commands.TogglePrivacy;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -43,6 +44,12 @@ public static class UserEndpoints
             // Удаляем куку, чтобы пользователь сразу разлогинился
             http.Response.Cookies.Delete("guidhub_auth");
 
+            return Results.NoContent();
+        });
+        group.MapPatch("/me/privacy", async (TogglePrivacyRequest request, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            var userId = GetUserId(principal);
+            await mediator.Send(new TogglePrivacyCommand(userId, request.IsPublic), ct);
             return Results.NoContent();
         });
 
