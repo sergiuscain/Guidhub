@@ -45,6 +45,7 @@ public static class AccountsModule
         app.MapAccountsAuthEndpoints(env);
         app.MapUserEndpoints();
         app.MapGuideEndpoints();
+        app.MapPublicEndpoints();
         return app;
     }
 }

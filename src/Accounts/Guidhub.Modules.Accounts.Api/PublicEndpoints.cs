@@ -1,0 +1,32 @@
+using Guidhub.Modules.Accounts.Application.Users.Queries.GetPublicProfile;
+using MediatR;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace Guidhub.Modules.Accounts.Api;
+
+public static class PublicEndpoints
+{
+    public static IEndpointRouteBuilder MapPublicEndpoints(this IEndpointRouteBuilder app)
+    {
+        // Группа без RequireAuthorization
+        var group = app.MapGroup("/api/v1/public")
+            .WithTags("Public Profiles");
+
+        group.MapGet("/users/{username}", async (string username, IMediator mediator, CancellationToken ct) =>
+        {
+            try
+            {
+                var result = await mediator.Send(new GetPublicProfileQuery(username), ct);
+                return Results.Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { error = ex.Message });
+            }
+        });
+
+        return app;
+    }
+}
