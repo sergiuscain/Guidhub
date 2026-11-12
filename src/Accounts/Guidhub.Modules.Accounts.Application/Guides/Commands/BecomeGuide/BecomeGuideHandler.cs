@@ -18,17 +18,17 @@ public sealed class BecomeGuideHandler : IRequestHandler<BecomeGuideCommand, Uni
     public async Task<Unit> Handle(BecomeGuideCommand request, CancellationToken ct)
     {
         // 1. Проверяем, существует ли пользователь
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, ct);
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, ct);
         if (user == null)
             throw new UnauthorizedAccessException("User not found.");
 
         // 2. Проверяем, не является ли он уже гидом (по профилю в таблице Guides)
-        var existingGuide = await _db.Guides.FirstOrDefaultAsync(g => g.UserId == request.UserId, ct);
+        Guide? existingGuide = await _db.Guides.FirstOrDefaultAsync(g => g.UserId == request.UserId, ct);
         if (existingGuide != null)
             throw new InvalidOperationException("User is already a guide.");
 
         // 3. Создаем профиль гида
-        var guide = Guide.Create(request.UserId, request.PaymentDetails);
+        Guide guide = Guide.Create(request.UserId, request.PaymentDetails);
 
         // Присваиваем Bio (в твоем классе Guide его надо сделать сеттером или добавить метод)
         // Предполагаем, что в Guide есть свойство Bio и оно доступно для установки внутри модуля
@@ -38,7 +38,7 @@ public sealed class BecomeGuideHandler : IRequestHandler<BecomeGuideCommand, Uni
 
         // 4. Выдаем роль Guide (RoleId = 2)
         // Проверяем, нет ли уже такой роли (хотя выше проверили, что профиля нет)
-        var hasGuideRole = await _db.UserRoles.AnyAsync(ur => ur.UserId == request.UserId && ur.RoleId == 2, ct);
+        bool hasGuideRole = await _db.UserRoles.AnyAsync(ur => ur.UserId == request.UserId && ur.RoleId == 2, ct);
         if (!hasGuideRole)
         {
             _db.UserRoles.Add(new UserRole { UserId = request.UserId, RoleId = 2, AssignedAt = DateTime.UtcNow });

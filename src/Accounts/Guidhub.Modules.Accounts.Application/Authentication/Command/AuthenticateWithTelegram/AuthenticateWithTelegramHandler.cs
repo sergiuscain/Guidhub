@@ -28,12 +28,12 @@ public sealed class AuthenticateWithTelegramHandler
         if (!_telegram.Validate(request.Data))
             throw new UnauthorizedAccessException("Invalid Telegram auth data.");
 
-        var user = _db.Users.FirstOrDefault(u => u.TelegramId == request.Data.Id);
-        var isNew = false;
+        User? user = _db.Users.FirstOrDefault(u => u.TelegramId == request.Data.Id);
+        bool isNew = false;
 
         if (user is null)
         {
-            var username = string.IsNullOrWhiteSpace(request.Data.Username)
+            string username = string.IsNullOrWhiteSpace(request.Data.Username)
                 ? $"tg_{request.Data.Id}"
                 : request.Data.Username;
 
@@ -50,12 +50,12 @@ public sealed class AuthenticateWithTelegramHandler
             isNew = true;
         }
 
-        var roles = _db.UserRoles
+        List<string> roles = _db.UserRoles
             .Where(ur => ur.UserId == user.Id)
             .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
             .ToList();
 
-        var token = _tokens.CreateToken(user, roles);
+        string token = _tokens.CreateToken(user, roles);
         return new AuthenticateWithTelegramResult(token, user.Id, user.Username, isNew);
     }
 }

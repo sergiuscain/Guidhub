@@ -29,5 +29,8 @@ public sealed class Guide : AggregateRoot
             UpdatedAt = DateTime.UtcNow
         };
     }
-    public void UpdateBio(string bio) => Bio = bio;
+    public void UpdateBio(string bio)
+    {
+        Bio = bio;
+    }
 }

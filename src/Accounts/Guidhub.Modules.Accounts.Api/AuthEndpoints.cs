@@ -17,7 +17,7 @@ public static class AuthEndpoints
             HttpContext http,
             CancellationToken ct) =>
         {
-            var result = await mediator.Send(new AuthenticateWithTelegramCommand(data), ct);
+            AuthenticateWithTelegramResult result = await mediator.Send(new AuthenticateWithTelegramCommand(data), ct);
 
             http.Response.Cookies.Append("guidhub_auth", result.Token, new CookieOptions
             {

@@ -1,4 +1,5 @@
 using Guidhub.Modules.Accounts.Application.Common;
+using Guidhub.Modules.Accounts.Domain.Users;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,7 @@ public sealed class GetMyProfileHandler : IRequestHandler<GetMyProfileQuery, Use
 
     public async Task<UserProfileDto> Handle(GetMyProfileQuery request, CancellationToken ct)
     {
-        var user = await _db.Users
+        User? user = await _db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == request.UserId, ct);
 

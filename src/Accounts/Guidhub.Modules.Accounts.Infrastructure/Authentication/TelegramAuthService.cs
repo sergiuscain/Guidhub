@@ -1,8 +1,8 @@
+using Guidhub.Modules.Accounts.Application.Authentication;
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using Guidhub.Modules.Accounts.Application.Authentication;
-using Microsoft.Extensions.Options;
 
 namespace Guidhub.Modules.Accounts.Infrastructure.Authentication;
 
@@ -20,11 +20,11 @@ public sealed class TelegramAuthService : ITelegramAuthService
         if (string.IsNullOrWhiteSpace(_options.BotToken))
             return false;
 
-        var authDate = DateTimeOffset.FromUnixTimeSeconds(data.AuthDate).UtcDateTime;
+        DateTime authDate = DateTimeOffset.FromUnixTimeSeconds(data.AuthDate).UtcDateTime;
         if ((DateTime.UtcNow - authDate).TotalSeconds > _options.AuthDataMaxAgeSeconds)
             return false;
 
-        var fields = new SortedDictionary<string, string>(StringComparer.Ordinal)
+        SortedDictionary<string, string> fields = new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
             // ОБЯЗАТЕЛЬНО InvariantCulture!
             ["auth_date"] = data.AuthDate.ToString(CultureInfo.InvariantCulture),
@@ -35,15 +35,15 @@ public sealed class TelegramAuthService : ITelegramAuthService
         if (!string.IsNullOrEmpty(data.Username)) fields["username"] = data.Username;
         if (!string.IsNullOrEmpty(data.PhotoUrl)) fields["photo_url"] = data.PhotoUrl;
 
-        var dataCheckString = string.Join("\n", fields.Select(kv => $"{kv.Key}={kv.Value}"));
+        string dataCheckString = string.Join("\n", fields.Select(kv => $"{kv.Key}={kv.Value}"));
 
-        var secretKey = SHA256.HashData(Encoding.UTF8.GetBytes(_options.BotToken));
+        byte[] secretKey = SHA256.HashData(Encoding.UTF8.GetBytes(_options.BotToken));
 
-        using var hmac = new HMACSHA256(secretKey);
-        var computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(dataCheckString));
-        var computedHex = Convert.ToHexString(computedHash).ToLowerInvariant();
+        using HMACSHA256 hmac = new HMACSHA256(secretKey);
+        byte[] computedHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(dataCheckString));
+        string computedHex = Convert.ToHexString(computedHash).ToLowerInvariant();
 
-        var receivedHash = data.Hash.ToLowerInvariant();
+        string receivedHash = data.Hash.ToLowerInvariant();
 
         return CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(computedHex),

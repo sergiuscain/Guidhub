@@ -10,7 +10,10 @@ public abstract class ValueObject : IEquatable<ValueObject>
         return GetEqualityComponents().SequenceEqual(other.GetEqualityComponents());
     }
 
-    public override bool Equals(object? obj) => obj is ValueObject vo && Equals(vo);
+    public override bool Equals(object? obj)
+    {
+        return obj is ValueObject vo && Equals(vo);
+    }
 
     public override int GetHashCode()
     {
@@ -18,6 +21,13 @@ public abstract class ValueObject : IEquatable<ValueObject>
             .Aggregate(1, (current, obj) => HashCode.Combine(current, obj));
     }
 
-    public static bool operator ==(ValueObject? left, ValueObject? right) => Equals(left, right);
-    public static bool operator !=(ValueObject? left, ValueObject? right) => !Equals(left, right);
+    public static bool operator ==(ValueObject? left, ValueObject? right)
+    {
+        return Equals(left, right);
+    }
+
+    public static bool operator !=(ValueObject? left, ValueObject? right)
+    {
+        return !Equals(left, right);
+    }
 }

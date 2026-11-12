@@ -68,4 +68,14 @@ public sealed class User : AggregateRoot
         IsProfilePublic = isProfilePublic;
         UpdatedAt = DateTime.UtcNow;
     }
+    public void SoftDelete(DeletionInitiator initiator)
+    {
+        if (Status == UserStatus.PendingDeletion)
+            return;
+
+        Status = UserStatus.PendingDeletion;
+        DeletedAt = DateTime.UtcNow;
+        DeletionInitiator = initiator;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

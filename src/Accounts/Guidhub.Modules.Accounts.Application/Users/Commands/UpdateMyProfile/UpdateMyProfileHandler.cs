@@ -1,4 +1,5 @@
 using Guidhub.Modules.Accounts.Application.Common;
+using Guidhub.Modules.Accounts.Domain.Users;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,7 @@ public sealed class UpdateMyProfileHandler : IRequestHandler<UpdateMyProfileComm
 
     public async Task<Unit> Handle(UpdateMyProfileCommand request, CancellationToken ct)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, ct);
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, ct);
 
         if (user == null)
             throw new UnauthorizedAccessException("User not found.");
