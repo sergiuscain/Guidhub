@@ -1,15 +1,18 @@
 using Guidhub.Modules.Accounts.Application.Authentication;
 using Guidhub.Modules.Accounts.Application.Authentication.Command.AuthenticateWithTelegram;
+using Guidhub.Modules.Accounts.Application.Authentication.Command.DevLogin;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Hosting;
 
 namespace Guidhub.Modules.Accounts.Api;
 
 public static class AuthEndpoints
 {
-    public static IEndpointRouteBuilder MapAccountsAuthEndpoints(this IEndpointRouteBuilder app)
+    public static IEndpointRouteBuilder MapAccountsAuthEndpoints(this IEndpointRouteBuilder app, IWebHostEnvironment env)
     {
         app.MapPost("/api/v1/auth/telegram", async (
             TelegramAuthData data,
@@ -35,6 +38,30 @@ public static class AuthEndpoints
             http.Response.Cookies.Delete("guidhub_auth");
             return Results.Ok();
         });
+
+        // Добавляем DevLogin ТОЛЬКО в Development
+        if (env.IsDevelopment())
+        {
+            app.MapPost("/api/v1/auth/dev-login", async (
+                DevLoginCommand command,
+                IMediator mediator,
+                HttpContext http,
+                CancellationToken ct) =>
+            {
+                var result = await mediator.Send(command, ct);
+
+                http.Response.Cookies.Append("guidhub_auth", result.Token, new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = http.Request.IsHttps,
+                    SameSite = SameSiteMode.Lax,
+                    Expires = DateTimeOffset.UtcNow.AddDays(30)
+                });
+
+                return Results.Ok(new { result.UserId, result.Username, result.IsNewUser });
+            });
+        }
+
 
         return app;
     }

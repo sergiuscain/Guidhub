@@ -3,6 +3,7 @@ using Guidhub.Modules.Accounts.Application.Authentication.Command.AuthenticateWi
 using Guidhub.Modules.Accounts.Application.Common;
 using Guidhub.Modules.Accounts.Infrastructure.Authentication;
 using Guidhub.Modules.Accounts.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -39,9 +40,9 @@ public static class AccountsModule
         await db.Database.EnsureCreatedAsync(); // TODO: replace with Migrate() before deploy
     }
 
-    public static IEndpointRouteBuilder MapAccountsModule(this IEndpointRouteBuilder app)
+    public static IEndpointRouteBuilder MapAccountsModule(this IEndpointRouteBuilder app, IWebHostEnvironment env)
     {
-        app.MapAccountsAuthEndpoints();
+        app.MapAccountsAuthEndpoints(env);
         app.MapUserEndpoints();
         app.MapGuideEndpoints();
         return app;

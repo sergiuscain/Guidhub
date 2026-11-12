@@ -53,7 +53,7 @@ WebApplication app = builder.Build();
 await app.Services.InitializeAccountsModuleAsync();
 
 app.MapHealthChecks("/health");
-app.MapAccountsModule();
+app.MapAccountsModule(app.Environment);
 
 if (app.Environment.IsDevelopment())
 {
