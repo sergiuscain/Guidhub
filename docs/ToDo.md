@@ -189,15 +189,15 @@
 
 ## Выполнено
 
-### Этап 0. Документы
+### 6.4. Заявка на изменение географии (свободный текст)
 
-  - tags: [docs]
-  - priority: high
-
-### Этап 1. Скелет solution
-
-  - tags: [infra]
-  - priority: high
+  - tags: [geography, api]
+  - priority: medium
+  - defaultExpanded: false
+  - steps:
+      - [x] CreateGeographyChangeRequestCommand + Handler
+      - [x] Endpoint POST /api/v1/geography/requests с [Authorize]
+      - [x] Коммит
 
 ### 6.3. Создание локации гидом
 
@@ -208,16 +208,6 @@
       - [x] CreateLocationCommand + Validator
       - [x] Handler с проверкой дубликата
       - [x] Endpoint с [Authorize]
-      - [x] Коммит
-
-### 6.4. Заявка на изменение географии (свободный текст)
-
-  - tags: [geography, api]
-  - priority: medium
-  - defaultExpanded: false
-  - steps:
-      - [x] CreateGeographyChangeRequestCommand + Handler
-      - [x] Endpoint POST /api/v1/geography/requests с [Authorize]
       - [x] Коммит
 
 ### 6.2. Публичные эндпоинты Geography
@@ -241,6 +231,16 @@
       - [x] GeographyModule в Geography.Api (AddGeographyModule + InitializeGeographyModuleAsync)
       - [x] Подключить в Program.cs
       - [x] dotnet build зелёный, коммит
+
+### Этап 0. Документы
+
+  - tags: [docs]
+  - priority: high
+
+### Этап 1. Скелет solution
+
+  - tags: [infra]
+  - priority: high
 
 ### Этап 2. Пакеты и инфраструктура
 
