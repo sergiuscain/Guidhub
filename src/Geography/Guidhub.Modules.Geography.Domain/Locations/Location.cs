@@ -10,6 +10,4 @@ public sealed class Location : Entity
     public string? Description { get; set; }
     public Guid? CreatedByUserId { get; set; }
     public bool IsActive { get; set; } = true;
-
-    // Навигационное свойство добавим позже, если понадобится
 }

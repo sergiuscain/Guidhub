@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Guidhub.Modules.Geography.Application.Commands.CreateLocation;
 using Guidhub.Modules.Geography.Application.Queries.Cities;
 using Guidhub.Modules.Geography.Application.Queries.Countries;
 using Guidhub.Modules.Geography.Application.Queries.Locations;
@@ -13,10 +15,16 @@ public static class GeographyEndpoints
 {
     public static IEndpointRouteBuilder MapGeographyEndpoints(this IEndpointRouteBuilder app)
     {
+        MapPublicEndpoints(app);
+        MapSecuredEndpoints(app);
+
+        return app;
+    }
+
+    private static void MapPublicEndpoints(IEndpointRouteBuilder app)
+    {
         var group = app.MapGroup("/api/v1/geography")
             .WithTags("Geography");
-
-        // Без RequireAuthorization()
 
         group.MapGet("/countries", async (IMediator mediator, CancellationToken ct) =>
         {
@@ -41,7 +49,31 @@ public static class GeographyEndpoints
             var result = await mediator.Send(new GetLocationsByCityQuery(cityId), ct);
             return Results.Ok(result);
         });
+    }
 
-        return app;
+    private static void MapSecuredEndpoints(IEndpointRouteBuilder app)
+    {
+        var securedGroup = app.MapGroup("/api/v1/geography")
+            .RequireAuthorization()
+            .WithTags("Geography (Secured)");
+
+        securedGroup.MapPost("/cities/{cityId:int}/locations", async (
+            int cityId,
+            CreateLocationRequest request,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                         ?? principal.FindFirst("sub")?.Value;
+
+            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+                return Results.Unauthorized();
+
+            var command = new CreateLocationCommand(userId, cityId, request.Name, request.Description);
+            var locationId = await mediator.Send(command, ct);
+
+            return Results.Ok(new { locationId });
+        });
     }
 }
