@@ -11,6 +11,7 @@
     <ProjectReference Include="..\Guidhub.Modules.Geography.Domain\Guidhub.Modules.Geography.Domain.csproj" />
     <PackageReference Include="MediatR" />
     <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>
 
 </Project>
