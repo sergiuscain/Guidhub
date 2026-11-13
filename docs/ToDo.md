@@ -14,32 +14,6 @@
       - [ ] Подключить в pipeline (ValidationBehavior, если ещё нет)
       - [ ] Проверить 400 на невалидные данные
 
-### 7.1. Сущности Tours (Event, EventPhoto)
-
-  - tags: [tours, domain]
-  - priority: high
-  - defaultExpanded: false
-  - steps:
-      - [ ] Event, EventPhoto в Tours.Domain
-      - [ ] ToursDbContext + конфигурации
-      - [ ] ToursModule + Program.cs
-      - [ ] Коммит
-
-### 7.2. CRUD мероприятий для гида
-
-  - tags: [tours, api]
-  - priority: high
-  - defaultExpanded: false
-  - steps:
-      - [ ] Create/Update/Publish/Delete команды
-      - [ ] Endpoints с [Authorize] (роль Guide)
-      - [ ] Коммит
-
-### 7.3. Публичные эндпоинты Tours
-
-  - tags: [tours, api]
-  - priority: medium
-
 ### 8.1. Сущности Slots + CRUD
 
   - tags: [slots, domain, api]
@@ -188,6 +162,32 @@
   - priority: low
 
 ## Выполнено
+
+### 7.3. Публичные эндпоинты Tours
+
+  - tags: [tours, api]
+  - priority: medium
+
+### 7.2. CRUD мероприятий для гида
+
+  - tags: [tours, api]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [x] Create/Update/Publish/Delete команды
+      - [x] Endpoints с [Authorize] (роль Guide)
+      - [x] Коммит
+
+### 7.1. Сущности Tours (Event, EventPhoto)
+
+  - tags: [tours, domain]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [x] Event, EventPhoto в Tours.Domain
+      - [x] ToursDbContext + конфигурации
+      - [x] ToursModule + Program.cs
+      - [x] Коммит
 
 ### 6.4. Заявка на изменение географии (свободный текст)
 
