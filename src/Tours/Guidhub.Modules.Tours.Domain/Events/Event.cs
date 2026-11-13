@@ -1,0 +1,25 @@
+using Guidhub.Shared.Primitives;
+
+namespace Guidhub.Modules.Tours.Domain.Events;
+
+public sealed class Event : Entity
+{
+    public Guid GuideId { get; set; }
+    public int CountryId { get; set; }
+    public int RegionId { get; set; }
+    public int CityId { get; set; }
+    public Guid LocationId { get; set; }
+
+    public string Title { get; set; } = default!;
+    public string Description { get; set; } = default!;
+    public decimal Price { get; set; }
+    public string Currency { get; set; } = "RUB";
+    public string DeparturePoint { get; set; } = default!;
+    public int? DurationMinutes { get; set; }
+    public string? CoverPhotoUrl { get; set; }
+
+    public EventStatus Status { get; set; } = EventStatus.Draft;
+    public DateTime? DeletedAt { get; set; }
+
+    public ICollection<EventPhoto> Photos { get; set; } = new List<EventPhoto>();
+}

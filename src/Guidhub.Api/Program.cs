@@ -1,5 +1,6 @@
 using Guidhub.Modules.Accounts.Api;
 using Guidhub.Modules.Geography.Api;
+using Guidhub.Modules.Tours.Api;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
@@ -13,6 +14,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddGeographyModule(builder.Configuration);
+builder.Services.AddToursModule(builder.Configuration);
 
 // --- Настройка JWT Аутентификации ---
 string jwtSecret = builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("JWT Secret is missing");
@@ -54,10 +56,12 @@ WebApplication app = builder.Build();
 
 await app.Services.InitializeAccountsModuleAsync();
 await app.Services.InitializeGeographyModuleAsync();
+await app.Services.InitializeToursModuleAsync();
 
 app.MapHealthChecks("/health");
 app.MapAccountsModule(app.Environment);
 app.MapGeographyModule();
+app.MapToursModule();
 
 if (app.Environment.IsDevelopment())
 {
