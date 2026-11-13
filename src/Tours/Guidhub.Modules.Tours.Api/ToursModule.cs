@@ -1,4 +1,5 @@
 using Guidhub.Modules.Tours.Application.Common;
+using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 using Guidhub.Modules.Tours.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ public static class ToursModule
             options.UseNpgsql(configuration.GetConnectionString("Tours")));
 
         services.AddScoped<IToursDbContext>(sp => sp.GetRequiredService<ToursDbContext>());
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateEventCommand).Assembly));
 
         return services;
     }
@@ -29,7 +31,7 @@ public static class ToursModule
 
     public static IEndpointRouteBuilder MapToursModule(this IEndpointRouteBuilder app)
     {
-        // Эндпоинты добавим в 7.2
+        app.MapToursEndpoints();
         return app;
     }
 }
