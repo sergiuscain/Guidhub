@@ -1,4 +1,5 @@
 using Guidhub.Modules.Geography.Application.Common;
+using Guidhub.Modules.Geography.Application.Queries.Countries;
 using Guidhub.Modules.Geography.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ public static class GeographyModule
             options.UseNpgsql(configuration.GetConnectionString("Geography")));
 
         services.AddScoped<IGeographyDbContext>(sp => sp.GetRequiredService<GeographyDbContext>());
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(GetCountriesQuery).Assembly));
 
         return services;
     }
@@ -29,7 +31,7 @@ public static class GeographyModule
 
     public static IEndpointRouteBuilder MapGeographyModule(this IEndpointRouteBuilder app)
     {
-        // Эндпоинты добавим в шаге 6.2
+        app.MapGeographyEndpoints();
         return app;
     }
 }
