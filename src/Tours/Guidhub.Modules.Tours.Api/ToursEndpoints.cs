@@ -1,11 +1,13 @@
-using System.Security.Claims;
 using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 using Guidhub.Modules.Tours.Application.Events.Commands.DeleteEvent;
 using Guidhub.Modules.Tours.Application.Events.Commands.PublishEvent;
+using Guidhub.Modules.Tours.Application.Events.Queries.GetGuideEvents;
+using Guidhub.Modules.Tours.Application.Events.Queries.GetPublicEvent;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using System.Security.Claims;
 
 namespace Guidhub.Modules.Tours.Api;
 
@@ -58,7 +60,35 @@ public static class ToursEndpoints
             return Results.NoContent();
         });
 
+        MapPublicEndpoints(app);
+
         return app;
+    }
+    private static void MapPublicEndpoints(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/v1/tours")
+            .WithTags("Tours (Public)"); // Без RequireAuthorization!
+
+        // Конкретное мероприятие
+        group.MapGet("/events/{eventId:guid}", async (Guid eventId, IMediator mediator, CancellationToken ct) =>
+        {
+            try
+            {
+                var result = await mediator.Send(new GetPublicEventQuery(eventId), ct);
+                return Results.Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { error = ex.Message });
+            }
+        });
+
+        // Все мероприятия гида
+        group.MapGet("/guides/{guideId:guid}/events", async (Guid guideId, IMediator mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new GetGuideEventsQuery(guideId), ct);
+            return Results.Ok(result);
+        });
     }
 
     private static Guid GetUserId(ClaimsPrincipal principal)
