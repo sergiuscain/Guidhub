@@ -19,12 +19,12 @@ public sealed class RegionConfiguration : IEntityTypeConfiguration<Region>
         builder.HasData(
             // —— Россия: популярные туристические регионы ——
             new Region { Id = 1, CountryId = 1, Name = "Крым", NormalizedName = "крым", CreatedAt = DateTime.UtcNow },
-            new Region { Id = 2, CountryId = 1, Name = "Дагестан", NormalizedName = "дагестан", CreatedAt = DateTime.UtcNow },
-            new Region { Id = 3, CountryId = 1, Name = "Московская область", NormalizedName = "московская-область", CreatedAt = DateTime.UtcNow },
-            new Region { Id = 4, CountryId = 1, Name = "Ленинградская область", NormalizedName = "ленинградская-область", CreatedAt = DateTime.UtcNow },
-            new Region { Id = 5, CountryId = 1, Name = "Татарстан", NormalizedName = "татарстан", CreatedAt = DateTime.UtcNow },
-            new Region { Id = 6, CountryId = 1, Name = "Краснодарский край", NormalizedName = "краснодарский-край", CreatedAt = DateTime.UtcNow },
             new Region { Id = 7, CountryId = 1, Name = "Карелия", NormalizedName = "карелия", CreatedAt = DateTime.UtcNow },
+            new Region { Id = 2, CountryId = 1, Name = "Дагестан", NormalizedName = "дагестан", CreatedAt = DateTime.UtcNow },
+            new Region { Id = 6, CountryId = 1, Name = "Краснодарский край", NormalizedName = "краснодарский-край", CreatedAt = DateTime.UtcNow },
+            new Region { Id = 4, CountryId = 1, Name = "Ленинградская область", NormalizedName = "ленинградская-область", CreatedAt = DateTime.UtcNow },
+            new Region { Id = 3, CountryId = 1, Name = "Московская область", NormalizedName = "московская-область", CreatedAt = DateTime.UtcNow },
+            new Region { Id = 5, CountryId = 1, Name = "Татарстан", NormalizedName = "татарстан", CreatedAt = DateTime.UtcNow },
             new Region { Id = 8, CountryId = 1, Name = "Ярославская область", NormalizedName = "ярославская-область", CreatedAt = DateTime.UtcNow },
             new Region { Id = 9, CountryId = 1, Name = "Владимирская область", NormalizedName = "владимирская-область", CreatedAt = DateTime.UtcNow },
 
