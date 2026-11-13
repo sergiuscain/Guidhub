@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using Guidhub.Modules.Geography.Application.Commands.CreateChangeRequest;
 using Guidhub.Modules.Geography.Application.Commands.CreateLocation;
 using Guidhub.Modules.Geography.Application.Queries.Cities;
 using Guidhub.Modules.Geography.Application.Queries.Countries;
@@ -8,6 +8,7 @@ using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using System.Security.Claims;
 
 namespace Guidhub.Modules.Geography.Api;
 
@@ -58,14 +59,14 @@ public static class GeographyEndpoints
             .WithTags("Geography (Secured)");
 
         securedGroup.MapPost("/cities/{cityId:int}/locations", async (
-            int cityId,
-            CreateLocationRequest request,
-            ClaimsPrincipal principal,
-            IMediator mediator,
-            CancellationToken ct) =>
+        int cityId,
+        CreateLocationRequest request,
+        ClaimsPrincipal principal,
+        IMediator mediator,
+        CancellationToken ct) =>
         {
             var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                         ?? principal.FindFirst("sub")?.Value;
+                            ?? principal.FindFirst("sub")?.Value;
 
             if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
                 return Results.Unauthorized();
@@ -74,6 +75,24 @@ public static class GeographyEndpoints
             var locationId = await mediator.Send(command, ct);
 
             return Results.Ok(new { locationId });
+        });
+
+        securedGroup.MapPost("/requests", async (
+        CreateChangeRequestDto request,
+        ClaimsPrincipal principal,
+        IMediator mediator,
+        CancellationToken ct) =>
+        {
+            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? principal.FindFirst("sub")?.Value;
+
+            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+                return Results.Unauthorized();
+
+            var command = new CreateChangeRequestCommand(userId, request.RequestedText, request.Comment);
+            var requestId = await mediator.Send(command, ct);
+
+            return Results.Ok(new { requestId });
         });
     }
 }
