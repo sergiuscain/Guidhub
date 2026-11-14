@@ -14,6 +14,17 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
 builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddGeographyModule(builder.Configuration);
 builder.Services.AddToursModule(builder.Configuration);
@@ -79,6 +90,7 @@ if (app.Environment.IsDevelopment())
 app.UseStaticFiles();
 
 app.UseHttpsRedirection();
+app.UseCors("AllowFrontend");
 
 // ВАЖНО: Аутентификация должна идти строго ДО Авторизации
 app.UseAuthentication();

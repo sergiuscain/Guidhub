@@ -25,9 +25,10 @@ public static class AuthEndpoints
             http.Response.Cookies.Append("guidhub_auth", result.Token, new CookieOptions
             {
                 HttpOnly = true,
-                Secure = http.Request.IsHttps,
-                SameSite = SameSiteMode.Lax,
-                Expires = DateTimeOffset.UtcNow.AddDays(30)
+                Secure = true,
+                SameSite = SameSiteMode.None,
+                Expires = DateTimeOffset.UtcNow.AddDays(30),
+                Path = "/"
             });
 
             return Results.Ok(new { result.UserId, result.Username, result.IsNewUser });
@@ -53,9 +54,10 @@ public static class AuthEndpoints
                 http.Response.Cookies.Append("guidhub_auth", result.Token, new CookieOptions
                 {
                     HttpOnly = true,
-                    Secure = http.Request.IsHttps,
-                    SameSite = SameSiteMode.Lax,
-                    Expires = DateTimeOffset.UtcNow.AddDays(30)
+                    Secure = true,
+                    SameSite = SameSiteMode.None,
+                    Expires = DateTimeOffset.UtcNow.AddDays(30),
+                    Path = "/"
                 });
 
                 return Results.Ok(new { result.UserId, result.Username, result.IsNewUser });
