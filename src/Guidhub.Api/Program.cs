@@ -1,4 +1,5 @@
 using Guidhub.Modules.Accounts.Api;
+using Guidhub.Modules.Bookings.Api;
 using Guidhub.Modules.Geography.Api;
 using Guidhub.Modules.Slots.Api;
 using Guidhub.Modules.Tours.Api;
@@ -17,6 +18,7 @@ builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddGeographyModule(builder.Configuration);
 builder.Services.AddToursModule(builder.Configuration);
 builder.Services.AddSlotsModule(builder.Configuration);
+builder.Services.AddBookingsModule(builder.Configuration);
 
 // --- Настройка JWT Аутентификации ---
 string jwtSecret = builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("JWT Secret is missing");
@@ -60,12 +62,14 @@ await app.Services.InitializeAccountsModuleAsync();
 await app.Services.InitializeGeographyModuleAsync();
 await app.Services.InitializeToursModuleAsync();
 await app.Services.InitializeSlotsModuleAsync();
+await app.Services.InitializeBookingsModuleAsync();
 
 app.MapHealthChecks("/health");
 app.MapAccountsModule(app.Environment);
 app.MapGeographyModule();
 app.MapToursModule();
 app.MapSlotsModule();
+app.MapBookingsModule();
 
 if (app.Environment.IsDevelopment())
 {
