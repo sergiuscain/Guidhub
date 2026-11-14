@@ -1,4 +1,5 @@
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
+using Guidhub.Modules.Bookings.Application.Bookings.Commands.CancelBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetGuideBookings;
@@ -80,6 +81,23 @@ public static class BookingsEndpoints
             return Results.NoContent();
         });
 
+        group.MapPost("/{bookingId:guid}/cancel", async (
+            Guid bookingId,
+            CancelBookingRequest request,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var userId = GetUserId(principal);
+
+            // Проверяем роль из токена, чтобы понять, действует ли он как гид
+            var role = principal.FindFirst(ClaimTypes.Role)?.Value;
+            var isGuide = role == "Guide" || role == "Admin"; // Упрощенно, но работает
+
+            await mediator.Send(new CancelBookingCommand(bookingId, userId), ct);
+            return Results.NoContent();
+        });
+
         return app;
     }
 
@@ -107,3 +125,5 @@ public sealed record CreateBookingRequest(
 );
 
 public sealed record RejectBookingRequest(string Reason);
+
+public sealed record CancelBookingRequest(string? Reason); // Причину пока не используем, но оставим на будущее
