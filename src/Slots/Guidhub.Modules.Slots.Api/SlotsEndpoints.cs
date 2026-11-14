@@ -1,10 +1,11 @@
-using System.Security.Claims;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CancelSlot;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
+using Guidhub.Modules.Slots.Application.Slots.Queries.GetPublicSlots;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using System.Security.Claims;
 
 namespace Guidhub.Modules.Slots.Api;
 
@@ -12,6 +13,7 @@ public static class SlotsEndpoints
 {
     public static IEndpointRouteBuilder MapSlotsEndpoints(this IEndpointRouteBuilder app)
     {
+        MapPublicEndpoints(app);
         var group = app.MapGroup("/api/v1/slots")
             .RequireAuthorization()
             .WithTags("Slots (Guide)");
@@ -52,6 +54,18 @@ public static class SlotsEndpoints
             throw new UnauthorizedAccessException("Invalid token.");
 
         return userId;
+    }
+
+    private static void MapPublicEndpoints(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/v1/slots")
+            .WithTags("Slots (Public)"); // Без RequireAuthorization!
+
+        group.MapGet("/events/{eventId:guid}", async (Guid eventId, IMediator mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new GetPublicSlotsQuery(eventId), ct);
+            return Results.Ok(result);
+        });
     }
 }
 
