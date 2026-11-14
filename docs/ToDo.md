@@ -14,33 +14,6 @@
       - [ ] Подключить в pipeline (ValidationBehavior, если ещё нет)
       - [ ] Проверить 400 на невалидные данные
 
-### 8.1. Сущности Slots + CRUD
-
-  - tags: [slots, domain, api]
-  - priority: high
-  - defaultExpanded: false
-  - steps:
-      - [ ] Slot в Slots.Domain + SlotsDbContext
-      - [ ] SlotsModule + Program.cs
-      - [ ] Create/Update/Cancel команды + endpoints
-      - [ ] Коммит
-
-### 8.2. Публичные слоты
-
-  - tags: [slots, api]
-  - priority: medium
-
-### 9.1. Сущности Bookings
-
-  - tags: [bookings, domain]
-  - priority: high
-  - defaultExpanded: false
-  - steps:
-      - [ ] Booking, BookingChild в Bookings.Domain
-      - [ ] BookingsDbContext + конфигурации
-      - [ ] BookingsModule + Program.cs
-      - [ ] Коммит
-
 ### 9.2. Заявка клиента на слот
 
   - tags: [bookings, api]
@@ -51,6 +24,27 @@
       - [ ] Handler + публикация события BookingRequested
       - [ ] Endpoint
       - [ ] Коммит
+
+### 9.2.1. Укрепление создания заявки (проверки через MediatR)
+
+  - tags: [bookings, api, validation]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [ ] Добавить в Slots.Application интерфейс IRequest<bool> CheckSlotAvailabilityQuery (проверяет, что слот Active, StartsAt > now и Capacity - BookedCount >= AdultsCount)
+      - [ ] Добавить в Tours.Application запрос, проверяющий, что EventId принадлежит GuideId
+      - [ ] Внедрить проверки в CreateBookingHandler
+      - [ ] Коммит
+
+### 9.2.2. Валидация создания заявки (FluentValidation)
+
+  - tags: [bookings, validation]
+  - priority: medium
+  - defaultExpanded: false
+  - steps:
+      - [ ] CreateBookingCommandValidator
+      - [ ] Проверка Phone (формат)
+      - [ ] Проверка, что AdultsCount + ChildrenCount <= Capacity слота (в связке с 9.2.1)
 
 ### 9.3. Подтверждение/отказ гида
 
@@ -162,6 +156,33 @@
   - priority: low
 
 ## Выполнено
+
+### 9.1. Сущности Bookings
+
+  - tags: [bookings, domain]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [ ] Booking, BookingChild в Bookings.Domain
+      - [ ] BookingsDbContext + конфигурации
+      - [ ] BookingsModule + Program.cs
+      - [ ] Коммит
+
+### 8.2. Публичные слоты
+
+  - tags: [slots, api]
+  - priority: medium
+
+### 8.1. Сущности Slots + CRUD
+
+  - tags: [slots, domain, api]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [ ] Slot в Slots.Domain + SlotsDbContext
+      - [ ] SlotsModule + Program.cs
+      - [ ] Create/Update/Cancel команды + endpoints
+      - [ ] Коммит
 
 ### 7.3. Публичные эндпоинты Tours
 
