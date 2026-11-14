@@ -36,7 +36,13 @@ public static class AuthEndpoints
 
         app.MapPost("/api/v1/auth/logout", (HttpContext http) =>
         {
-            http.Response.Cookies.Delete("guidhub_auth");
+            http.Response.Cookies.Delete("guidhub_auth", new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.None,
+                Path = "/"
+            });
             return Results.Ok();
         });
 
