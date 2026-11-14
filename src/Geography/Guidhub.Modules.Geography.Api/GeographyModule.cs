@@ -23,8 +23,8 @@ public static class GeographyModule
 
     public static async Task InitializeGeographyModuleAsync(this IServiceProvider services)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<GeographyDbContext>();
+        using IServiceScope scope = services.CreateScope();
+        GeographyDbContext db = scope.ServiceProvider.GetRequiredService<GeographyDbContext>();
         await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }

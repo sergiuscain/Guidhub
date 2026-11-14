@@ -15,7 +15,7 @@ public sealed class CreateChangeRequestHandler : IRequestHandler<CreateChangeReq
 
     public async Task<Guid> Handle(CreateChangeRequestCommand request, CancellationToken ct)
     {
-        var changeRequest = new GeographyChangeRequest
+        GeographyChangeRequest changeRequest = new GeographyChangeRequest
         {
             Id = Guid.NewGuid(),
             RequestedByUserId = request.UserId,

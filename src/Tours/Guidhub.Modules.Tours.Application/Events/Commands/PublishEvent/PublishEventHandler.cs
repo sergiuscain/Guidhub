@@ -17,7 +17,7 @@ public sealed class PublishEventHandler : IRequestHandler<PublishEventCommand, U
     public async Task<Unit> Handle(PublishEventCommand request, CancellationToken ct)
     {
         // Ищем событие и проверяем, что оно принадлежит этому гиду
-        var @event = await _db.Events.FirstOrDefaultAsync(
+        Event? @event = await _db.Events.FirstOrDefaultAsync(
             e => e.Id == request.EventId && e.GuideId == request.GuideId && e.DeletedAt == null, ct);
 
         if (@event == null)

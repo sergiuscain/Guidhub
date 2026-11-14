@@ -7,7 +7,10 @@ namespace Guidhub.Modules.Tours.Application.Events.Queries.GetGuideEvents;
 public sealed class GetGuideEventsHandler : IRequestHandler<GetGuideEventsQuery, List<GuideEventShortDto>>
 {
     private readonly IToursDbContext _db;
-    public GetGuideEventsHandler(IToursDbContext db) => _db = db;
+    public GetGuideEventsHandler(IToursDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<List<GuideEventShortDto>> Handle(GetGuideEventsQuery request, CancellationToken ct)
     {

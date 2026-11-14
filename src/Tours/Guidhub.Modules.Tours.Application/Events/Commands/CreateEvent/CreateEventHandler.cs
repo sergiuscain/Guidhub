@@ -15,7 +15,7 @@ public sealed class CreateEventHandler : IRequestHandler<CreateEventCommand, Gui
 
     public async Task<Guid> Handle(CreateEventCommand request, CancellationToken ct)
     {
-        var @event = new Event
+        Event @event = new Event
         {
             Id = Guid.NewGuid(),
             GuideId = request.GuideId,

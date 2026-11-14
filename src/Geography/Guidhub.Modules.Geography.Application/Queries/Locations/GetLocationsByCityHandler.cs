@@ -7,7 +7,10 @@ namespace Guidhub.Modules.Geography.Application.Queries.Locations;
 public sealed class GetLocationsByCityHandler : IRequestHandler<GetLocationsByCityQuery, List<LocationDto>>
 {
     private readonly IGeographyDbContext _db;
-    public GetLocationsByCityHandler(IGeographyDbContext db) => _db = db;
+    public GetLocationsByCityHandler(IGeographyDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<List<LocationDto>> Handle(GetLocationsByCityQuery request, CancellationToken ct)
     {

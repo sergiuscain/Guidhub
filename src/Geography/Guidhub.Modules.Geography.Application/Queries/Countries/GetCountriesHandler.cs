@@ -7,7 +7,10 @@ namespace Guidhub.Modules.Geography.Application.Queries.Countries;
 public sealed class GetCountriesHandler : IRequestHandler<GetCountriesQuery, List<CountryDto>>
 {
     private readonly IGeographyDbContext _db;
-    public GetCountriesHandler(IGeographyDbContext db) => _db = db;
+    public GetCountriesHandler(IGeographyDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<List<CountryDto>> Handle(GetCountriesQuery request, CancellationToken ct)
     {

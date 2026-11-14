@@ -7,7 +7,10 @@ namespace Guidhub.Modules.Accounts.Application.Users.Children;
 public sealed class GetMyChildrenHandler : IRequestHandler<GetMyChildrenQuery, List<UserChildDto>>
 {
     private readonly IAccountsDbContext _db;
-    public GetMyChildrenHandler(IAccountsDbContext db) => _db = db;
+    public GetMyChildrenHandler(IAccountsDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<List<UserChildDto>> Handle(GetMyChildrenQuery request, CancellationToken ct)
     {

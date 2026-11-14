@@ -11,14 +11,14 @@ public static class PublicEndpoints
     public static IEndpointRouteBuilder MapPublicEndpoints(this IEndpointRouteBuilder app)
     {
         // Группа без RequireAuthorization
-        var group = app.MapGroup("/api/v1/public")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/public")
             .WithTags("Public Profiles");
 
         group.MapGet("/users/{username}", async (string username, IMediator mediator, CancellationToken ct) =>
         {
             try
             {
-                var result = await mediator.Send(new GetPublicProfileQuery(username), ct);
+                PublicProfileDto result = await mediator.Send(new GetPublicProfileQuery(username), ct);
                 return Results.Ok(result);
             }
             catch (KeyNotFoundException ex)

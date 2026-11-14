@@ -1,4 +1,5 @@
 using Guidhub.Modules.Tours.Application.Common;
+using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,11 +8,14 @@ namespace Guidhub.Modules.Tours.Application.Events.Queries.GetPublicEvent;
 public sealed class GetPublicEventHandler : IRequestHandler<GetPublicEventQuery, PublicEventDto>
 {
     private readonly IToursDbContext _db;
-    public GetPublicEventHandler(IToursDbContext db) => _db = db;
+    public GetPublicEventHandler(IToursDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<PublicEventDto> Handle(GetPublicEventQuery request, CancellationToken ct)
     {
-        var @event = await _db.Events
+        Event? @event = await _db.Events
             .AsNoTracking()
             .Include(e => e.Photos)
             .FirstOrDefaultAsync(e => e.Id == request.EventId && e.DeletedAt == null, ct);

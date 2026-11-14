@@ -1,4 +1,5 @@
 using Guidhub.Modules.Tours.Application.Common;
+using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,7 @@ public sealed class DeleteEventHandler : IRequestHandler<DeleteEventCommand, Uni
 
     public async Task<Unit> Handle(DeleteEventCommand request, CancellationToken ct)
     {
-        var @event = await _db.Events.FirstOrDefaultAsync(
+        Event? @event = await _db.Events.FirstOrDefaultAsync(
             e => e.Id == request.EventId && e.GuideId == request.GuideId, ct);
 
         if (@event == null)

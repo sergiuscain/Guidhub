@@ -17,22 +17,22 @@ public sealed class CreateLocationHandler : IRequestHandler<CreateLocationComman
     public async Task<Guid> Handle(CreateLocationCommand request, CancellationToken ct)
     {
         // 1. Проверяем, существует ли город
-        var cityExists = await _db.Cities.AnyAsync(c => c.Id == request.CityId && c.IsActive, ct);
+        bool cityExists = await _db.Cities.AnyAsync(c => c.Id == request.CityId && c.IsActive, ct);
         if (!cityExists)
             throw new InvalidOperationException("City not found or inactive.");
 
         // 2. Нормализуем имя для поиска дублей (lowercase, без пробелов)
-        var normalizedName = request.Name.ToLowerInvariant().Replace(" ", "");
+        string normalizedName = request.Name.ToLowerInvariant().Replace(" ", "");
 
         // 3. Проверяем на дубликат в этом городе
-        var duplicate = await _db.Locations
+        bool duplicate = await _db.Locations
             .AnyAsync(l => l.CityId == request.CityId && l.NormalizedName == normalizedName && l.IsActive, ct);
 
         if (duplicate)
             throw new InvalidOperationException("Location with this name already exists in this city.");
 
         // 4. Создаем локацию
-        var location = new Location
+        Location location = new Location
         {
             Id = Guid.NewGuid(),
             CityId = request.CityId,

@@ -1,4 +1,6 @@
 using Guidhub.Modules.Accounts.Application.Common;
+using Guidhub.Modules.Accounts.Domain.Guides;
+using Guidhub.Modules.Accounts.Domain.Users;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +18,7 @@ public sealed class GetPublicProfileHandler : IRequestHandler<GetPublicProfileQu
     public async Task<PublicProfileDto> Handle(GetPublicProfileQuery request, CancellationToken ct)
     {
         // Ищем пользователя по username
-        var user = await _db.Users
+        User? user = await _db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Username == request.Username, ct);
 
@@ -25,7 +27,7 @@ public sealed class GetPublicProfileHandler : IRequestHandler<GetPublicProfileQu
             throw new KeyNotFoundException("Profile not found or is private.");
 
         // Проверяем, является ли он гидом (есть ли запись в таблице Guides)
-        var guide = await _db.Guides
+        Guide? guide = await _db.Guides
             .AsNoTracking()
             .FirstOrDefaultAsync(g => g.UserId == user.Id, ct);
 

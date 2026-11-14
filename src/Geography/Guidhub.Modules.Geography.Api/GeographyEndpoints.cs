@@ -24,37 +24,37 @@ public static class GeographyEndpoints
 
     private static void MapPublicEndpoints(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/geography")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/geography")
             .WithTags("Geography");
 
         group.MapGet("/countries", async (IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new GetCountriesQuery(), ct);
+            List<CountryDto> result = await mediator.Send(new GetCountriesQuery(), ct);
             return Results.Ok(result);
         });
 
         group.MapGet("/countries/{countryId:int}/regions", async (int countryId, IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new GetRegionsByCountryQuery(countryId), ct);
+            List<RegionDto> result = await mediator.Send(new GetRegionsByCountryQuery(countryId), ct);
             return Results.Ok(result);
         });
 
         group.MapGet("/regions/{regionId:int}/cities", async (int regionId, IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new GetCitiesByRegionQuery(regionId), ct);
+            List<CityDto> result = await mediator.Send(new GetCitiesByRegionQuery(regionId), ct);
             return Results.Ok(result);
         });
 
         group.MapGet("/cities/{cityId:int}/locations", async (int cityId, IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new GetLocationsByCityQuery(cityId), ct);
+            List<LocationDto> result = await mediator.Send(new GetLocationsByCityQuery(cityId), ct);
             return Results.Ok(result);
         });
     }
 
     private static void MapSecuredEndpoints(IEndpointRouteBuilder app)
     {
-        var securedGroup = app.MapGroup("/api/v1/geography")
+        RouteGroupBuilder securedGroup = app.MapGroup("/api/v1/geography")
             .RequireAuthorization()
             .WithTags("Geography (Secured)");
 
@@ -65,14 +65,14 @@ public static class GeographyEndpoints
         IMediator mediator,
         CancellationToken ct) =>
         {
-            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                             ?? principal.FindFirst("sub")?.Value;
 
-            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
                 return Results.Unauthorized();
 
-            var command = new CreateLocationCommand(userId, cityId, request.Name, request.Description);
-            var locationId = await mediator.Send(command, ct);
+            CreateLocationCommand command = new CreateLocationCommand(userId, cityId, request.Name, request.Description);
+            Guid locationId = await mediator.Send(command, ct);
 
             return Results.Ok(new { locationId });
         });
@@ -83,14 +83,14 @@ public static class GeographyEndpoints
         IMediator mediator,
         CancellationToken ct) =>
         {
-            var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                             ?? principal.FindFirst("sub")?.Value;
 
-            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
                 return Results.Unauthorized();
 
-            var command = new CreateChangeRequestCommand(userId, request.RequestedText, request.Comment);
-            var requestId = await mediator.Send(command, ct);
+            CreateChangeRequestCommand command = new CreateChangeRequestCommand(userId, request.RequestedText, request.Comment);
+            Guid requestId = await mediator.Send(command, ct);
 
             return Results.Ok(new { requestId });
         });

@@ -15,7 +15,7 @@ public static class ToursEndpoints
 {
     public static IEndpointRouteBuilder MapToursEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/tours")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/tours")
             .RequireAuthorization()
             .WithTags("Tours (Guide)");
 
@@ -26,13 +26,13 @@ public static class ToursEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
-            var command = new CreateEventCommand(
+            Guid guideId = GetUserId(principal);
+            CreateEventCommand command = new CreateEventCommand(
                 guideId, request.CountryId, request.RegionId, request.CityId,
                 request.LocationId, request.Title, request.Description,
                 request.Price, request.DeparturePoint, request.DurationMinutes, request.CoverPhotoUrl);
 
-            var eventId = await mediator.Send(command, ct);
+            Guid eventId = await mediator.Send(command, ct);
             return Results.Ok(new { eventId });
         });
 
@@ -43,7 +43,7 @@ public static class ToursEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
+            Guid guideId = GetUserId(principal);
             await mediator.Send(new PublishEventCommand(eventId, guideId), ct);
             return Results.NoContent();
         });
@@ -55,7 +55,7 @@ public static class ToursEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
+            Guid guideId = GetUserId(principal);
             await mediator.Send(new DeleteEventCommand(eventId, guideId), ct);
             return Results.NoContent();
         });
@@ -66,7 +66,7 @@ public static class ToursEndpoints
     }
     private static void MapPublicEndpoints(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/tours")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/tours")
             .WithTags("Tours (Public)"); // Без RequireAuthorization!
 
         // Конкретное мероприятие
@@ -74,7 +74,7 @@ public static class ToursEndpoints
         {
             try
             {
-                var result = await mediator.Send(new GetPublicEventQuery(eventId), ct);
+                PublicEventDto result = await mediator.Send(new GetPublicEventQuery(eventId), ct);
                 return Results.Ok(result);
             }
             catch (KeyNotFoundException ex)
@@ -86,17 +86,17 @@ public static class ToursEndpoints
         // Все мероприятия гида
         group.MapGet("/guides/{guideId:guid}/events", async (Guid guideId, IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new GetGuideEventsQuery(guideId), ct);
+            List<GuideEventShortDto> result = await mediator.Send(new GetGuideEventsQuery(guideId), ct);
             return Results.Ok(result);
         });
     }
 
     private static Guid GetUserId(ClaimsPrincipal principal)
     {
-        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                      ?? principal.FindFirst("sub")?.Value;
 
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
             throw new UnauthorizedAccessException("Invalid token.");
 
         return userId;

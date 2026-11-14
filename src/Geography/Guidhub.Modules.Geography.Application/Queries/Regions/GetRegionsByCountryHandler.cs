@@ -7,7 +7,10 @@ namespace Guidhub.Modules.Geography.Application.Queries.Regions;
 public sealed class GetRegionsByCountryHandler : IRequestHandler<GetRegionsByCountryQuery, List<RegionDto>>
 {
     private readonly IGeographyDbContext _db;
-    public GetRegionsByCountryHandler(IGeographyDbContext db) => _db = db;
+    public GetRegionsByCountryHandler(IGeographyDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<List<RegionDto>> Handle(GetRegionsByCountryQuery request, CancellationToken ct)
     {
