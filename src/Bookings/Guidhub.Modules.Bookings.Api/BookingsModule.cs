@@ -1,3 +1,4 @@
+using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
@@ -15,6 +16,7 @@ public static class BookingsModule
             options.UseNpgsql(configuration.GetConnectionString("Bookings")));
 
         services.AddScoped<IBookingsDbContext>(sp => sp.GetRequiredService<BookingsDbContext>());
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateBookingCommand).Assembly));
 
         return services;
     }
@@ -29,6 +31,7 @@ public static class BookingsModule
 
     public static IEndpointRouteBuilder MapBookingsModule(this IEndpointRouteBuilder app)
     {
+        app.MapBookingsEndpoints();
         return app;
     }
 }
