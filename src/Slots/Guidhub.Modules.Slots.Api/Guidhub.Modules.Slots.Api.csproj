@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Guidhub.Modules.Slots.Application\Guidhub.Modules.Slots.Application.csproj" />
+    <ProjectReference Include="..\Guidhub.Modules.Slots.Infrastructure\Guidhub.Modules.Slots.Infrastructure.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 </Project>
