@@ -1,9 +1,12 @@
-using System.Security.Claims;
+using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
+using Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
+using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetGuideBookings;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using System.Security.Claims;
 
 namespace Guidhub.Modules.Bookings.Api;
 
@@ -39,6 +42,44 @@ public static class BookingsEndpoints
             return Results.Ok(new { bookingId });
         });
 
+        // Группа для гида
+        var guideGroup = app.MapGroup("/api/v1/bookings")
+            .RequireAuthorization()
+            .WithTags("Bookings (Guide)");
+
+        // Список всех входящих заявок гида
+        guideGroup.MapGet("/guide", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            var guideId = GetUserId(principal);
+            var result = await mediator.Send(new GetGuideBookingsQuery(guideId), ct);
+            return Results.Ok(result);
+        });
+
+        // Подтверждение
+        guideGroup.MapPost("/{bookingId:guid}/approve", async (
+            Guid bookingId,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var guideId = GetUserId(principal);
+            await mediator.Send(new ApproveBookingCommand(bookingId, guideId), ct);
+            return Results.NoContent();
+        });
+
+        // Отказ
+        guideGroup.MapPost("/{bookingId:guid}/reject", async (
+            Guid bookingId,
+            RejectBookingRequest request,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var guideId = GetUserId(principal);
+            await mediator.Send(new RejectBookingCommand(bookingId, guideId, request.Reason), ct);
+            return Results.NoContent();
+        });
+
         return app;
     }
 
@@ -64,3 +105,5 @@ public sealed record CreateBookingRequest(
     string? Comment,
     List<ChildDto> Children
 );
+
+public sealed record RejectBookingRequest(string Reason);
