@@ -12,5 +12,6 @@ public sealed record UserProfileDto(
     string? PhotoUrl,
     DateOnly? DateOfBirth,
     string? BloodType,
-    bool IsProfilePublic
+    bool IsProfilePublic,
+    List<string> Roles
 );

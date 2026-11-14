@@ -22,6 +22,11 @@ public sealed class GetMyProfileHandler : IRequestHandler<GetMyProfileQuery, Use
 
         if (user == null)
             throw new UnauthorizedAccessException("User not found.");
+        // Подтягиваем роли
+        var roles = await _db.UserRoles
+            .Where(ur => ur.UserId == user.Id)
+            .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
+            .ToListAsync(ct);
 
         return new UserProfileDto(
             user.Id,
@@ -35,7 +40,8 @@ public sealed class GetMyProfileHandler : IRequestHandler<GetMyProfileQuery, Use
             user.PhotoUrl,
             user.DateOfBirth,
             user.BloodType,
-            user.IsProfilePublic
+            user.IsProfilePublic,
+            roles
         );
     }
 }
