@@ -1,5 +1,6 @@
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
+using Guidhub.Modules.Slots.Application.Queries.CheckSlotAvailability;
 using MediatR;
 
 namespace Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
@@ -7,16 +8,24 @@ namespace Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand, Guid>
 {
     private readonly IBookingsDbContext _db;
+    private readonly IMediator _mediator;
 
-    public CreateBookingHandler(IBookingsDbContext db)
+    public CreateBookingHandler(IBookingsDbContext db, IMediator mediator)
     {
         _db = db;
+        _mediator = mediator;
     }
 
     public async Task<Guid> Handle(CreateBookingCommand request, CancellationToken ct)
     {
         if (request.AdultsCount <= 0)
             throw new InvalidOperationException("At least one adult is required.");
+
+        var totalSeatsRequested = request.AdultsCount + request.ChildrenCount;
+        var isAvailable = await _mediator.Send(new CheckSlotAvailabilityQuery(request.SlotId, totalSeatsRequested), ct);
+
+        if (!isAvailable)
+            throw new InvalidOperationException("Not enough seats available or slot is inactive/past.");
 
         var booking = new Booking
         {

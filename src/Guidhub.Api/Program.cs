@@ -1,8 +1,16 @@
 using Guidhub.Modules.Accounts.Api;
+using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
 using Guidhub.Modules.Bookings.Api;
+using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
 using Guidhub.Modules.Geography.Api;
+using Guidhub.Modules.Geography.Application.Queries.Countries;
 using Guidhub.Modules.Slots.Api;
+using Guidhub.Modules.Slots.Application;
+using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 using Guidhub.Modules.Tours.Api;
+using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
+using Guidhub.Shared.Events;
+using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
@@ -30,6 +38,23 @@ builder.Services.AddGeographyModule(builder.Configuration);
 builder.Services.AddToursModule(builder.Configuration);
 builder.Services.AddSlotsModule(builder.Configuration);
 builder.Services.AddBookingsModule(builder.Configuration);
+
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(AccountsModule).Assembly); // Accounts.Api (где эндпоинты)
+    cfg.RegisterServicesFromAssembly(typeof(GeographyModule).Assembly); // Geography.Api
+    cfg.RegisterServicesFromAssembly(typeof(ToursModule).Assembly); // Tours.Api
+    cfg.RegisterServicesFromAssembly(typeof(SlotsModule).Assembly); // Slots.Api
+    cfg.RegisterServicesFromAssembly(typeof(BookingsModule).Assembly); // Bookings.Api
+
+    // И сборки Application, где лежат хендлеры
+    cfg.RegisterServicesFromAssembly(typeof(SlotsApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(CreateSlotCommand).Assembly); // Slots.Application
+    cfg.RegisterServicesFromAssembly(typeof(CreateEventCommand).Assembly); // Tours.Application
+    cfg.RegisterServicesFromAssembly(typeof(ApproveBookingCommand).Assembly); // Bookings.Application
+    cfg.RegisterServicesFromAssembly(typeof(GetMyProfileQuery).Assembly); // Accounts.Application
+    cfg.RegisterServicesFromAssembly(typeof(GetCountriesQuery).Assembly); // Geography.Application
+});
 
 // --- Настройка JWT Аутентификации ---
 string jwtSecret = builder.Configuration["Jwt:Secret"] ?? throw new InvalidOperationException("JWT Secret is missing");
@@ -68,6 +93,15 @@ builder.Services.AddAuthorization();
 // ------------------------------------
 
 WebApplication app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var sp = scope.ServiceProvider;
+    var handlers = sp.GetServices<INotificationHandler<BookingApprovedEvent>>();
+    Console.WriteLine($"[DEBUG] Found {handlers.Count()} handlers for BookingApprovedEvent");
+
+    var allHandlers = sp.GetServices<INotificationHandler<INotification>>(); // Проверим вообще все
+}
 
 await app.Services.InitializeAccountsModuleAsync();
 await app.Services.InitializeGeographyModuleAsync();

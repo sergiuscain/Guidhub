@@ -24,8 +24,6 @@ public static class AccountsModule
 
         services.AddHealthChecks()
             .AddDbContextCheck<AccountsDbContext>("accounts-db");
-
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(AuthenticateWithTelegramCommand).Assembly));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddScoped<ITokenService, TokenService>();
 

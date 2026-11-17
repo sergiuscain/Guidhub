@@ -1,8 +1,9 @@
+using Guidhub.Modules.Accounts.Application.Users.Queries.CheckUserRole;
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
+using Guidhub.Shared.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Guidhub.Modules.Accounts.Application.Users.Queries.CheckUserRole; // <-- Добавляем using
 
 namespace Guidhub.Modules.Bookings.Application.Bookings.Commands.CancelBooking;
 
@@ -10,11 +11,13 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
 {
     private readonly IBookingsDbContext _db;
     private readonly IMediator _mediator;
+    private readonly IPublisher _publisher;
 
-    public CancelBookingHandler(IBookingsDbContext db, IMediator mediator)
+    public CancelBookingHandler(IBookingsDbContext db, IMediator mediator, IPublisher publisher)
     {
         _db = db;
         _mediator = mediator;
+        _publisher = publisher;
     }
 
     public async Task<Unit> Handle(CancelBookingCommand request, CancellationToken ct)
@@ -43,6 +46,8 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
         if (booking == null)
             throw new UnauthorizedAccessException("Booking not found or you don't have permission to cancel it.");
 
+        var wasApproved = booking.Status == BookingStatus.Approved;
+
         booking.IsCancelled = true;
         booking.CancelledAt = DateTime.UtcNow;
         booking.CancelledBy = isGuide ? CancelledBy.Guide : CancelledBy.Client;
@@ -50,6 +55,15 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
         booking.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
+
+        // Публикуем событие для других модулей (Slots, Payments)
+        await _publisher.Publish(new BookingCancelledEvent(
+            booking.Id,
+            booking.SlotId,
+            wasApproved,
+            booking.AdultsCount,
+            booking.ChildrenCount
+        ), ct);
 
         return Unit.Value;
     }

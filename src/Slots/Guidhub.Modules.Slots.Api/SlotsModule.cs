@@ -1,4 +1,5 @@
 using Guidhub.Modules.Slots.Application.Common;
+using Guidhub.Modules.Slots.Application.EventHandlers;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 using Guidhub.Modules.Slots.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
@@ -16,10 +17,6 @@ public static class SlotsModule
             options.UseNpgsql(configuration.GetConnectionString("Slots")));
 
         services.AddScoped<ISlotsDbContext>(sp => sp.GetRequiredService<SlotsDbContext>());
-
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(SlotsModule).Assembly));
-        // TODO: Заменить на сборку Application, когда добавим команды
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateSlotCommand).Assembly));
 
         return services;
     }

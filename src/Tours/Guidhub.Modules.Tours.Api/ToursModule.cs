@@ -16,7 +16,6 @@ public static class ToursModule
             options.UseNpgsql(configuration.GetConnectionString("Tours")));
 
         services.AddScoped<IToursDbContext>(sp => sp.GetRequiredService<ToursDbContext>());
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateEventCommand).Assembly));
 
         return services;
     }

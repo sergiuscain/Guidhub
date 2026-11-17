@@ -16,7 +16,6 @@ public static class GeographyModule
             options.UseNpgsql(configuration.GetConnectionString("Geography")));
 
         services.AddScoped<IGeographyDbContext>(sp => sp.GetRequiredService<GeographyDbContext>());
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(GetCountriesQuery).Assembly));
 
         return services;
     }
