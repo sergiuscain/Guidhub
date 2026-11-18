@@ -18,12 +18,21 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using System.Text;
+using System.Text.Json.Serialization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 builder.Services.AddCors(options =>
 {
@@ -99,15 +108,6 @@ builder.Services.AddAuthorization();
 // ------------------------------------
 
 WebApplication app = builder.Build();
-
-using (var scope = app.Services.CreateScope())
-{
-    var sp = scope.ServiceProvider;
-    var handlers = sp.GetServices<INotificationHandler<BookingApprovedEvent>>();
-    Console.WriteLine($"[DEBUG] Found {handlers.Count()} handlers for BookingApprovedEvent");
-
-    var allHandlers = sp.GetServices<INotificationHandler<INotification>>(); // Проверим вообще все
-}
 
 await app.Services.InitializeAccountsModuleAsync();
 await app.Services.InitializeGeographyModuleAsync();
