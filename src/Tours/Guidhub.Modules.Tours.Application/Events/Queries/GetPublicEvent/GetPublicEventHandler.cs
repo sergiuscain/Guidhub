@@ -38,6 +38,7 @@ public sealed class GetPublicEventHandler : IRequestHandler<GetPublicEventQuery,
             @event.DurationMinutes,
             @event.CoverPhotoUrl,
             @event.Status.ToString(),
+            @event.PaymentType,
             @event.Photos.OrderBy(p => p.SortOrder).Select(p => p.Url).ToList()
         );
     }

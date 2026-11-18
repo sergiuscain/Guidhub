@@ -1,3 +1,5 @@
+using Guidhub.Modules.Tours.Domain.Events;
+
 namespace Guidhub.Modules.Tours.Application.Events.Queries.GetPublicEvent;
 
 public sealed record PublicEventDto(
@@ -11,5 +13,6 @@ public sealed record PublicEventDto(
     int? DurationMinutes,
     string? CoverPhotoUrl,
     string Status,
+    PaymentType PaymentType,
     List<string> PhotoUrls
 );
