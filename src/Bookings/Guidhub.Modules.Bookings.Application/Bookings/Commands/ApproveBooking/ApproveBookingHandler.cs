@@ -50,7 +50,8 @@ public sealed class ApproveBookingHandler : IRequestHandler<ApproveBookingComman
             booking.GuideId,
             booking.ClientUserId,
             booking.AdultsCount,
-            booking.ChildrenCount
+            booking.ChildrenCount,
+            booking.TotalPrice
         ), ct);
         Console.WriteLine("[DEBUG] Publish method completed.");
 

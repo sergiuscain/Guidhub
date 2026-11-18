@@ -13,6 +13,7 @@ public sealed class Booking : Entity
     public int ChildrenCount { get; set; }
     public string Phone { get; set; } = default!;
     public string? Comment { get; set; }
+    public decimal TotalPrice { get; set; }
 
     public BookingStatus Status { get; set; } = BookingStatus.Requested;
     public string? RejectReason { get; set; }

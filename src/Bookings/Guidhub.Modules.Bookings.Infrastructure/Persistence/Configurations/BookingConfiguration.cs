@@ -14,6 +14,7 @@ public sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.Property(x => x.Phone).HasMaxLength(32).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.CancelledBy).HasConversion<string>().HasMaxLength(16);
+        builder.Property(x => x.TotalPrice).HasColumnType("decimal(18,2)");
 
         builder.HasIndex(x => x.SlotId);
         builder.HasIndex(x => x.ClientUserId);

@@ -1,9 +1,12 @@
+using Guidhub.Api.Seed;
 using Guidhub.Modules.Accounts.Api;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
 using Guidhub.Modules.Bookings.Api;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
 using Guidhub.Modules.Geography.Api;
 using Guidhub.Modules.Geography.Application.Queries.Countries;
+using Guidhub.Modules.Payments.Api;
+using Guidhub.Modules.Payments.Application.EventHandlers;
 using Guidhub.Modules.Slots.Api;
 using Guidhub.Modules.Slots.Application;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
@@ -38,6 +41,7 @@ builder.Services.AddGeographyModule(builder.Configuration);
 builder.Services.AddToursModule(builder.Configuration);
 builder.Services.AddSlotsModule(builder.Configuration);
 builder.Services.AddBookingsModule(builder.Configuration);
+builder.Services.AddPaymentsModule(builder.Configuration);
 
 builder.Services.AddMediatR(cfg =>
 {
@@ -54,6 +58,8 @@ builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(ApproveBookingCommand).Assembly); // Bookings.Application
     cfg.RegisterServicesFromAssembly(typeof(GetMyProfileQuery).Assembly); // Accounts.Application
     cfg.RegisterServicesFromAssembly(typeof(GetCountriesQuery).Assembly); // Geography.Application
+
+    cfg.RegisterServicesFromAssembly(typeof(CreatePaymentOnBookingApprovedHandler).Assembly);
 });
 
 // --- Настройка JWT Аутентификации ---
@@ -108,6 +114,7 @@ await app.Services.InitializeGeographyModuleAsync();
 await app.Services.InitializeToursModuleAsync();
 await app.Services.InitializeSlotsModuleAsync();
 await app.Services.InitializeBookingsModuleAsync();
+await app.Services.InitializePaymentsModuleAsync();
 
 app.MapHealthChecks("/health");
 app.MapAccountsModule(app.Environment);
@@ -115,9 +122,11 @@ app.MapGeographyModule();
 app.MapToursModule();
 app.MapSlotsModule();
 app.MapBookingsModule();
+app.MapPaymentsModule();
 
 if (app.Environment.IsDevelopment())
 {
+    await DevSeeder.SeedAsync(app.Services);
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
