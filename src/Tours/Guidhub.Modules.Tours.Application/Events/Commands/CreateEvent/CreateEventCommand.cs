@@ -1,3 +1,4 @@
+using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 
 namespace Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
@@ -13,5 +14,7 @@ public sealed record CreateEventCommand(
     decimal Price,
     string DeparturePoint,
     int? DurationMinutes,
-    string? CoverPhotoUrl
+    string? CoverPhotoUrl,
+    PaymentType PaymentType,
+    decimal? PrepaymentAmount
 ) : IRequest<Guid>;

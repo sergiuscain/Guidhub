@@ -11,8 +11,7 @@ public sealed record CreateBookingCommand(
     int ChildrenCount,
     string Phone,
     string? Comment,
-    List<ChildDto> Children,
-    decimal TotalPrice
+    List<ChildDto> Children
 ) : IRequest<Guid>;
 
 public sealed record ChildDto(string FullName, DateOnly? DateOfBirth, Guid? SourceUserChildId);

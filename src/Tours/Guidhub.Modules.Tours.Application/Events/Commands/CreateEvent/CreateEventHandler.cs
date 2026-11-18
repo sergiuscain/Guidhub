@@ -32,7 +32,9 @@ public sealed class CreateEventHandler : IRequestHandler<CreateEventCommand, Gui
             CoverPhotoUrl = request.CoverPhotoUrl,
             Status = EventStatus.Draft, // Всегда Draft при создании
             CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = DateTime.UtcNow,
+            PaymentType = request.PaymentType,
+            PrepaymentAmount = request.PrepaymentAmount
         };
 
         _db.Events.Add(@event);

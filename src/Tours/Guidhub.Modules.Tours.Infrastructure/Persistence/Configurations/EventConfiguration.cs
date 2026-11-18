@@ -18,6 +18,8 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(x => x.DeparturePoint).HasMaxLength(512).IsRequired();
         builder.Property(x => x.CoverPhotoUrl).HasMaxLength(512);
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(x => x.PaymentType).HasConversion<string>().HasMaxLength(16);
+        builder.Property(x => x.PrepaymentAmount).HasColumnType("decimal(18,2)");
 
         builder.HasIndex(x => x.GuideId);
         builder.HasIndex(x => x.CityId);

@@ -1,6 +1,9 @@
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
 using Guidhub.Modules.Slots.Application.Queries.CheckSlotAvailability;
+using Guidhub.Modules.Tours.Application.Events.Queries.GetEventPaymentInfo;
+using Guidhub.Modules.Tours.Application.Events.Queries.GetEventPrice;
+using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 
 namespace Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
@@ -27,6 +30,25 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
         if (!isAvailable)
             throw new InvalidOperationException("Not enough seats available or slot is inactive/past.");
 
+        // Получаем цену и инфу об оплате
+        var eventPrice = await _mediator.Send(new GetEventPriceQuery(request.EventId), ct);
+        var paymentInfo = await _mediator.Send(new GetEventPaymentInfoQuery(request.EventId), ct);
+
+        var totalPrice = eventPrice * (request.AdultsCount + request.ChildrenCount);
+
+        // Вычисляем сумму к оплате сейчас
+        decimal amountToPay = 0;
+        if (paymentInfo.Type == PaymentType.Full)
+        {
+            amountToPay = totalPrice;
+        }
+        else if (paymentInfo.Type == PaymentType.Prepayment)
+        {
+            amountToPay = (paymentInfo.PrepaymentAmount ?? 0) * (request.AdultsCount + request.ChildrenCount);
+            if (amountToPay > totalPrice) amountToPay = totalPrice;
+        }
+        // Если PaidLocally, то amountToPay остается 0
+
         var booking = new Booking
         {
             Id = Guid.NewGuid(),
@@ -38,7 +60,8 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
             ChildrenCount = request.ChildrenCount,
             Phone = request.Phone,
             Comment = request.Comment,
-            TotalPrice = request.TotalPrice,
+            TotalPrice = totalPrice,
+            AmountToPay = amountToPay, // <-- Сохраняем вычисленную сумму
             Status = BookingStatus.Requested,
             IsCancelled = false,
             CreatedAt = DateTime.UtcNow,
@@ -61,8 +84,6 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
 
         _db.Bookings.Add(booking);
         await _db.SaveChangesAsync(ct);
-
-        // TODO: Отправить событие BookingRequested (в 9.5)
 
         return booking.Id;
     }

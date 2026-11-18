@@ -53,57 +53,122 @@ public static class DevSeeder
 
         await accountsDb.SaveChangesAsync();
 
-        // 3. Создаем мероприятие (если у гида еще нет мероприятий)
-        var ev = await toursDb.Events.FirstOrDefaultAsync(e => e.GuideId == gid.Id);
-        if (ev == null)
+        // 3. Создаем три мероприятия (если у гида еще нет мероприятий)
+        var existingEvents = await toursDb.Events
+            .Where(e => e.GuideId == gid.Id)
+            .ToListAsync();
+
+        var eventsToCreate = new List<Event>();
+
+        if (existingEvents.Count == 0)
         {
-            ev = new Event
+            // Мероприятие 1: Prepayment (30% от стоимости)
+            var evPrepayment = new Event
             {
                 Id = Guid.NewGuid(),
                 GuideId = gid.Id,
                 CountryId = 1,
                 RegionId = 1,
                 CityId = 1,
-                LocationId = Guid.NewGuid(), // Заглушка, так как локации могут быть пустыми
-                Title = "Тестовая экскурсия по городу",
-                Description = "Это тестовое мероприятие, созданное автоматически для разработки.",
+                LocationId = Guid.NewGuid(),
+                Title = "Тестовая экскурсия по городу (предоплата)",
+                Description = "Тестовое мероприятие с предоплатой 30%.",
                 Price = 1500,
                 Currency = "RUB",
                 DeparturePoint = "Центральная площадь",
                 DurationMinutes = 120,
-                Status = EventStatus.Published, // Сразу публикуем для тестов
+                Status = EventStatus.Published,
+                PaymentType = PaymentType.Prepayment,
+                PrepaymentAmount = 1500 * 0.30m, // 30% от стоимости
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
-            toursDb.Events.Add(ev);
-            await toursDb.SaveChangesAsync();
-        }
 
-        // 4. Создаем слот на завтра (если его еще нет)
-        var slotDate = DateTime.UtcNow.AddDays(1);
-        var slot = await slotsDb.Slots.FirstOrDefaultAsync(s => s.EventId == ev.Id && s.StartsAt == slotDate);
-        if (slot == null)
-        {
-            slot = new Slot
+            // Мероприятие 2: Full (полная оплата)
+            var evFull = new Event
             {
                 Id = Guid.NewGuid(),
-                EventId = ev.Id,
                 GuideId = gid.Id,
-                StartsAt = slotDate,
-                Capacity = 5,
-                BookedCount = 0,
-                Status = SlotStatus.Active,
+                CountryId = 1,
+                RegionId = 1,
+                CityId = 1,
+                LocationId = Guid.NewGuid(),
+                Title = "Тестовая экскурсия по городу (полная оплата)",
+                Description = "Тестовое мероприятие с полной оплатой.",
+                Price = 2000,
+                Currency = "RUB",
+                DeparturePoint = "Центральная площадь",
+                DurationMinutes = 90,
+                Status = EventStatus.Published,
+                PaymentType = PaymentType.Full,
+                PrepaymentAmount = 0,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
-            slotsDb.Slots.Add(slot);
-            await slotsDb.SaveChangesAsync();
+
+            // Мероприятие 3: PaidLocally (оплата на месте)
+            var evPaidLocally = new Event
+            {
+                Id = Guid.NewGuid(),
+                GuideId = gid.Id,
+                CountryId = 1,
+                RegionId = 1,
+                CityId = 1,
+                LocationId = Guid.NewGuid(),
+                Title = "Тестовая экскурсия по городу (оплата на месте)",
+                Description = "Тестовое мероприятие с оплатой на месте.",
+                Price = 1800,
+                Currency = "RUB",
+                DeparturePoint = "Центральная площадь",
+                DurationMinutes = 150,
+                Status = EventStatus.Published,
+                PaymentType = PaymentType.PaidLocally,
+                PrepaymentAmount = 0,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            eventsToCreate.AddRange(new[] { evPrepayment, evFull, evPaidLocally });
+            toursDb.Events.AddRange(eventsToCreate);
+            await toursDb.SaveChangesAsync();
+        }
+        else
+        {
+            eventsToCreate.AddRange(existingEvents);
+        }
+
+        // 4. Создаем слот на завтра для каждого мероприятия (если его еще нет)
+        var slotDate = DateTime.UtcNow.AddDays(1);
+
+        foreach (var ev in eventsToCreate)
+        {
+            var slot = await slotsDb.Slots
+                .FirstOrDefaultAsync(s => s.EventId == ev.Id && s.StartsAt == slotDate);
+
+            if (slot == null)
+            {
+                slot = new Slot
+                {
+                    Id = Guid.NewGuid(),
+                    EventId = ev.Id,
+                    GuideId = gid.Id,
+                    StartsAt = slotDate,
+                    Capacity = 5,
+                    BookedCount = 0,
+                    Status = SlotStatus.Active,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                slotsDb.Slots.Add(slot);
+                await slotsDb.SaveChangesAsync();
+            }
+
+            Console.WriteLine($"Event: {ev.Title} (ID: {ev.Id}, PaymentType: {ev.PaymentType}, PrepaymentAmount: {ev.PrepaymentAmount})");
+            Console.WriteLine($"Slot: {slot.StartsAt} (ID: {slot.Id})");
         }
 
         Console.WriteLine("=== DEV SEED COMPLETED ===");
         Console.WriteLine($"Guide: gid (ID: {gid.Id})");
-        Console.WriteLine($"Event: {ev.Title} (ID: {ev.Id})");
-        Console.WriteLine($"Slot: {slot.StartsAt} (ID: {slot.Id})");
         Console.WriteLine("=========================");
     }
 }

@@ -22,4 +22,13 @@ public sealed class Event : Entity
     public DateTime? DeletedAt { get; set; }
 
     public ICollection<EventPhoto> Photos { get; set; } = new List<EventPhoto>();
+    public PaymentType PaymentType { get; set; } = PaymentType.Full;
+    public decimal? PrepaymentAmount { get; set; }
+}
+
+public enum PaymentType
+{
+    Full,          // Полная оплата онлайн
+    Prepayment,    // Частичная предоплата
+    PaidLocally    // Оплата на месте
 }

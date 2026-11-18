@@ -22,9 +22,10 @@ public sealed class CreatePaymentOnBookingApprovedHandler : INotificationHandler
         {
             Id = Guid.NewGuid(),
             BookingId = notification.BookingId,
-            Amount = notification.TotalPrice,
+            Amount = notification.AmountToPay,
             Currency = "RUB",
-            Status = PaymentStatus.PendingPayment, // По умолчанию ждем оплаты
+            // Если сумма к оплате 0, значит оплата на месте
+            Status = notification.AmountToPay == 0 ? PaymentStatus.PaidLocally : PaymentStatus.PendingPayment,
             IsCancelled = false,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow

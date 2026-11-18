@@ -10,5 +10,5 @@ public sealed record BookingApprovedEvent(
     Guid ClientUserId,
     int AdultsCount,
     int ChildrenCount,
-    decimal TotalPrice
+    decimal AmountToPay
 ) : IEvent;

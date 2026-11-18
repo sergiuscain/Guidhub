@@ -30,7 +30,7 @@ public static class ToursEndpoints
             CreateEventCommand command = new CreateEventCommand(
                 guideId, request.CountryId, request.RegionId, request.CityId,
                 request.LocationId, request.Title, request.Description,
-                request.Price, request.DeparturePoint, request.DurationMinutes, request.CoverPhotoUrl);
+                request.Price, request.DeparturePoint, request.DurationMinutes, request.CoverPhotoUrl, request.PaymentType, request.PrepaymentAmount);
 
             Guid eventId = await mediator.Send(command, ct);
             return Results.Ok(new { eventId });

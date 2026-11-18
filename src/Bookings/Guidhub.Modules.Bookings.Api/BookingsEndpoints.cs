@@ -36,8 +36,7 @@ public static class BookingsEndpoints
                 request.ChildrenCount,
                 request.Phone,
                 request.Comment,
-                request.Children,
-                request.TotalPrice
+                request.Children
             );
 
             var bookingId = await mediator.Send(command, ct);
@@ -122,8 +121,7 @@ public sealed record CreateBookingRequest(
     int ChildrenCount,
     string Phone,
     string? Comment,
-    List<ChildDto> Children,
-    decimal TotalPrice
+    List<ChildDto> Children
 );
 
 public sealed record RejectBookingRequest(string Reason);

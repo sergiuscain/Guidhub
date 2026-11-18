@@ -1,3 +1,5 @@
+using Guidhub.Modules.Tours.Domain.Events;
+
 namespace Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 
 public sealed record CreateEventRequest(
@@ -10,5 +12,7 @@ public sealed record CreateEventRequest(
     decimal Price,
     string DeparturePoint,
     int? DurationMinutes,
-    string? CoverPhotoUrl
+    string? CoverPhotoUrl,
+    PaymentType PaymentType,
+    decimal? PrepaymentAmount
 );
