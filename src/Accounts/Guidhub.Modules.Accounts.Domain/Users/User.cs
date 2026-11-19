@@ -31,12 +31,13 @@ public sealed class User : AggregateRoot
 
     private User() { }
 
-    public static User Create(long telegramId, string username, string firstName, string fullName, string phone)
+    public static User Create(long telegramId, string telegramUsername, string username, string firstName, string fullName, string phone)
     {
         return new User
         {
             Id = Guid.NewGuid(),
             TelegramId = telegramId,
+            TelegramUsername = telegramUsername,
             Username = username,
             FirstName = firstName,
             FullName = fullName,

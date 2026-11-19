@@ -24,7 +24,7 @@ public static class DevSeeder
         var gid = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "gid");
         if (gid == null)
         {
-            gid = User.Create(9990001, "gid", "Гид", "Гид Гид", "+79990000001");
+            gid = User.Create(9990001, null, "gid", "Гид", "Гид Гид", "+79990000001");
             accountsDb.Users.Add(gid);
             accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 1, AssignedAt = DateTime.UtcNow }); // User
             accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 2, AssignedAt = DateTime.UtcNow }); // Guide
@@ -38,7 +38,7 @@ public static class DevSeeder
         var cl1 = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "cl1");
         if (cl1 == null)
         {
-            cl1 = User.Create(9990002, "cl1", "Клиент", "Клиент Один", "+79990000002");
+            cl1 = User.Create(9990002, null, "cl1", "Клиент", "Клиент Один", "+79990000002");
             accountsDb.Users.Add(cl1);
             accountsDb.UserRoles.Add(new UserRole { UserId = cl1.Id, RoleId = 1, AssignedAt = DateTime.UtcNow });
         }
@@ -46,7 +46,7 @@ public static class DevSeeder
         var cl2 = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "cl2");
         if (cl2 == null)
         {
-            cl2 = User.Create(9990003, "cl2", "Клиент", "Клиент Два", "+79990000003");
+            cl2 = User.Create(9990003, null, "cl2", "Клиент", "Клиент Два", "+79990000003");
             accountsDb.Users.Add(cl2);
             accountsDb.UserRoles.Add(new UserRole { UserId = cl2.Id, RoleId = 1, AssignedAt = DateTime.UtcNow });
         }

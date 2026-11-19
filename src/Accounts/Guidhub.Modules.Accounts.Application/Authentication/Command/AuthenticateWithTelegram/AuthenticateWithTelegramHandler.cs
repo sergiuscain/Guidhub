@@ -39,6 +39,7 @@ public sealed class AuthenticateWithTelegramHandler
 
             user = User.Create(
                 telegramId: request.Data.Id,
+                telegramUsername: null,
                 username: username,
                 firstName: request.Data.FirstName ?? "User",
                 fullName: $"{request.Data.FirstName} {request.Data.LastName}".Trim(),
