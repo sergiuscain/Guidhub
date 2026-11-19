@@ -14,28 +14,6 @@
       - [ ] Подключить в pipeline (ValidationBehavior, если ещё нет)
       - [ ] Проверить 400 на невалидные данные
 
-### 9.2. Заявка клиента на слот
-
-  - tags: [bookings, api]
-  - priority: high
-  - defaultExpanded: false
-  - steps:
-      - [ ] CreateBookingCommand + Validator
-      - [ ] Handler + публикация события BookingRequested
-      - [ ] Endpoint
-      - [ ] Коммит
-
-### 9.2.1. Укрепление создания заявки (проверки через MediatR)
-
-  - tags: [bookings, api, validation]
-  - priority: high
-  - defaultExpanded: false
-  - steps:
-      - [ ] Добавить в Slots.Application интерфейс IRequest<bool> CheckSlotAvailabilityQuery (проверяет, что слот Active, StartsAt > now и Capacity - BookedCount >= AdultsCount)
-      - [ ] Добавить в Tours.Application запрос, проверяющий, что EventId принадлежит GuideId
-      - [ ] Внедрить проверки в CreateBookingHandler
-      - [ ] Коммит
-
 ### 9.2.2. Валидация создания заявки (FluentValidation)
 
   - tags: [bookings, validation]
@@ -45,44 +23,6 @@
       - [ ] CreateBookingCommandValidator
       - [ ] Проверка Phone (формат)
       - [ ] Проверка, что AdultsCount + ChildrenCount <= Capacity слота (в связке с 9.2.1)
-
-### 9.3. Подтверждение/отказ гида
-
-  - tags: [bookings, api]
-  - priority: high
-  - defaultExpanded: false
-  - steps:
-      - [ ] Approve endpoint (только гид-владелец)
-      - [ ] Reject endpoint с RejectReason
-      - [ ] Публикация BookingApproved / BookingRejected
-      - [ ] Коммит
-
-### 9.4. Отмена записи
-
-  - tags: [bookings, api]
-  - priority: medium
-
-### 9.5. Обработчики событий Bookings
-
-  - tags: [bookings, events]
-  - priority: medium
-  - defaultExpanded: false
-  - steps:
-      - [ ] Обработчик BookingApproved (Slots инкремент, Payments создать Payment)
-      - [ ] Обработчик BookingCancelled (Slots декремент, Payments IsCancelled)
-      - [ ] Идемпотентность
-      - [ ] Коммит
-
-### 10.1. Сущности Payments + создание
-
-  - tags: [payments, domain]
-  - priority: medium
-  - defaultExpanded: false
-  - steps:
-      - [ ] Payment в Payments.Domain + PaymentsDbContext
-      - [ ] PaymentsModule + Program.cs
-      - [ ] Обработчик BookingApproved -> создать Payment
-      - [ ] Коммит
 
 ### 10.2. Клиент пометил «Оплатил»
 
@@ -156,6 +96,66 @@
   - priority: low
 
 ## Выполнено
+
+### 10.1. Сущности Payments + создание
+
+  - tags: [payments, domain]
+  - priority: medium
+  - defaultExpanded: false
+  - steps:
+      - [x] Payment в Payments.Domain + PaymentsDbContext
+      - [x] PaymentsModule + Program.cs
+      - [x] Обработчик BookingApproved -> создать Payment
+      - [x] Коммит
+
+### 9.5. Обработчики событий Bookings
+
+  - tags: [bookings, events]
+  - priority: medium
+  - defaultExpanded: false
+  - steps:
+      - [x] Обработчик BookingApproved (Slots инкремент, Payments создать Payment)
+      - [x] Обработчик BookingCancelled (Slots декремент, Payments IsCancelled)
+      - [x] Идемпотентность
+      - [ ] Коммит
+
+### 9.4. Отмена записи
+
+  - tags: [bookings, api]
+  - priority: medium
+
+### 9.3. Подтверждение/отказ гида
+
+  - tags: [bookings, api]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [x] Approve endpoint (только гид-владелец)
+      - [x] Reject endpoint с RejectReason
+      - [x] Публикация BookingApproved / BookingRejected
+      - [x] Коммит
+
+### 9.2.1. Укрепление создания заявки (проверки через MediatR)
+
+  - tags: [bookings, api, validation]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [ ] Добавить в Slots.Application интерфейс IRequest<bool> CheckSlotAvailabilityQuery (проверяет, что слот Active, StartsAt > now и Capacity - BookedCount >= AdultsCount)
+      - [ ] Добавить в Tours.Application запрос, проверяющий, что EventId принадлежит GuideId
+      - [ ] Внедрить проверки в CreateBookingHandler
+      - [ ] Коммит
+
+### 9.2. Заявка клиента на слот
+
+  - tags: [bookings, api]
+  - priority: high
+  - defaultExpanded: false
+  - steps:
+      - [x] CreateBookingCommand + Validator
+      - [x] Handler + публикация события BookingRequested
+      - [x] Endpoint
+      - [x] Коммит
 
 ### 9.1. Сущности Bookings
 
