@@ -8,6 +8,10 @@ namespace Guidhub.Bot.Telegram.Conversations;
 public sealed class EditProfileConversation : IConversationHandler
 {
     public const string Id = "edit_profile";
+    public const string StepFirstName = "firstName";
+    public const string StepLastName = "lastName";
+    public const string StepPhone = "phone";
+
     public string ConversationId => Id;
 
     private readonly IGuidhubApiClient _api;
@@ -19,54 +23,64 @@ public sealed class EditProfileConversation : IConversationHandler
         _store = store;
     }
 
+    public bool CanSkip(ConversationState state) =>
+        state.Step is StepLastName or StepPhone;
+
+    public Task HandleSkipAsync(
+        ITelegramBotClient bot, Message? editFrom, long chatId, long telegramId,
+        ConversationState state, CancellationToken ct)
+        => ApplyValueAsync(bot, chatId, telegramId, state, value: null, ct);
+
     public async Task HandleStepAsync(
         ITelegramBotClient bot, Message msg, ConversationState state, CancellationToken ct)
     {
-        var chatId = msg.Chat.Id;
         var tgUser = msg.From;
         if (tgUser is null) return;
+
+        // Убираем inline-клавиатуру у prompt'а (если он был)
+        await TryRemovePromptMarkupAsync(bot, msg.Chat.Id, state, ct);
 
         var text = msg.Text?.Trim() ?? string.Empty;
         var value = text == "/skip" ? null : text;
 
-        switch (state.Step)
+        if (state.Step == StepFirstName && value is null)
         {
-            case "firstName":
-                if (value is null)
-                {
-                    await bot.SendMessage(chatId, "Имя обязательно. Введите имя:", cancellationToken: ct);
-                    return;
-                }
-                state.Data["firstName"] = value;
-                state.Step = "lastName";
-                await bot.SendMessage(chatId, "Введите фамилию (или /skip):", cancellationToken: ct);
-                return;
-
-            case "lastName":
-                state.Data["lastName"] = value;
-                state.Step = "phone";
-                await bot.SendMessage(chatId, "Введите телефон (или /skip):", cancellationToken: ct);
-                return;
-
-            case "phone":
-                state.Data["phone"] = value;
-                await FinishAsync(bot, chatId, tgUser, state, ct);
-                return;
-
-            default:
-                _store.Clear(tgUser.Id);
-                await bot.SendMessage(chatId, "Что-то пошло не так, начните заново: /profile", cancellationToken: ct);
-                return;
+            await bot.SendMessage(msg.Chat.Id, "Имя обязательно. Введите имя:", cancellationToken: ct);
+            return;
         }
+
+        await ApplyValueAsync(bot, msg.Chat.Id, tgUser.Id, state, value, ct);
     }
 
-    private async Task FinishAsync(
-        ITelegramBotClient bot, long chatId, User tgUser, ConversationState state, CancellationToken ct)
+    private async Task ApplyValueAsync(
+        ITelegramBotClient bot, long chatId, long telegramId,
+        ConversationState state, string? value, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(tgUser.Id, tgUser, ct);
+        var field = state.Step switch
+        {
+            StepFirstName => StepFirstName,
+            StepLastName => StepLastName,
+            StepPhone => StepPhone,
+            _ => null
+        };
+
+        if (field is null)
+        {
+            _store.Clear(telegramId);
+            await bot.SendMessage(chatId, "Что-то пошло не так. Откройте профиль заново.", cancellationToken: ct);
+            return;
+        }
+
+        if (field == StepFirstName && value is null)
+        {
+            await bot.SendMessage(chatId, "Имя обязательно. Введите имя:", cancellationToken: ct);
+            return;
+        }
+
+        var me = await _api.GetMeAsync(telegramId, null, ct);
         if (!me.IsSuccess || me.Value is null)
         {
-            _store.Clear(tgUser.Id);
+            _store.Clear(telegramId);
             await bot.SendMessage(chatId, $"Не удалось получить профиль: {me.Error}", cancellationToken: ct);
             return;
         }
@@ -74,17 +88,17 @@ public sealed class EditProfileConversation : IConversationHandler
         var cur = me.Value;
         var req = new UpdateMyProfileRequest(
             UserId: cur.Id,
-            FirstName: state.Data.TryGetValue("firstName", out var fn) && fn is string fns ? fns : cur.FirstName,
-            LastName: state.Data.TryGetValue("lastName", out var ln) ? ln as string : cur.LastName,
+            FirstName: field == StepFirstName && value is not null ? value : cur.FirstName,
+            LastName: field == StepLastName ? value : cur.LastName,
             MiddleName: cur.MiddleName,
-            Phone: state.Data.TryGetValue("phone", out var ph) && ph is string phs ? phs : cur.Phone,
+            Phone: field == StepPhone && value is not null ? value : cur.Phone,
             Email: cur.Email,
             DateOfBirth: cur.DateOfBirth,
             BloodType: cur.BloodType,
             IsProfilePublic: cur.IsProfilePublic);
 
-        var upd = await _api.UpdateMeAsync(tgUser.Id, tgUser, req, ct);
-        _store.Clear(tgUser.Id);
+        var upd = await _api.UpdateMeAsync(telegramId, null, req, ct);
+        _store.Clear(telegramId);
 
         if (!upd.IsSuccess)
         {
@@ -92,6 +106,17 @@ public sealed class EditProfileConversation : IConversationHandler
             return;
         }
 
-        await bot.SendMessage(chatId, "✅ Профиль обновлён. /me — посмотреть.", cancellationToken: ct);
+        await bot.SendMessage(chatId, "✅ Сохранено. Откройте 👤 Профиль.", cancellationToken: ct);
+    }
+
+    private static async Task TryRemovePromptMarkupAsync(
+        ITelegramBotClient bot, long chatId, ConversationState state, CancellationToken ct)
+    {
+        if (state.PromptMessageId is not { } id) return;
+        try
+        {
+            await bot.EditMessageReplyMarkup(chatId, (int)id, replyMarkup: null, cancellationToken: ct);
+        }
+        catch { /* сообщение могли удалить — не критично */ }
     }
 }

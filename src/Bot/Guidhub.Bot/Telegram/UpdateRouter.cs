@@ -1,6 +1,7 @@
 using Guidhub.Bot.Api;
 using Guidhub.Bot.Telegram.Callbacks;
 using Guidhub.Bot.Telegram.Conversations;
+using Guidhub.Bot.Telegram.Keyboards;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -62,11 +63,29 @@ public sealed class UpdateRouter : IUpdateRouter
         var from = msg.From;
         if (from is null) return;
         var telegramId = from.Id;
+        var trimmed = text.Trim();
 
-        // FSM: если есть активная беседа — отдаём сообщение ей
+        // 0) Reply-кнопки — всегда в приоритете, даже если FSM активна
+        switch (trimmed)
+        {
+            case ReplyKeyboards.ProfileButton:
+                _conversations.Clear(telegramId);
+                await HandleProfileCardAsync(bot, chatId, from, ct);
+                return;
+            case ReplyKeyboards.SettingsButton:
+                _conversations.Clear(telegramId);
+                await HandleSettingsAsync(bot, chatId, ct);
+                return;
+            case ReplyKeyboards.HelpButton:
+                _conversations.Clear(telegramId);
+                await bot.SendMessage(chatId, HelpText(), replyMarkup: ReplyKeyboards.Main, cancellationToken: ct);
+                return;
+        }
+
+        // 1) FSM
         if (_conversations.TryGet(telegramId, out var state))
         {
-            if (text.Trim() == "/cancel")
+            if (trimmed == "/cancel")
             {
                 _conversations.Clear(telegramId);
                 await bot.SendMessage(chatId, "Отменено.", cancellationToken: ct);
@@ -83,11 +102,12 @@ public sealed class UpdateRouter : IUpdateRouter
             _conversations.Clear(telegramId);
         }
 
-        if (text.StartsWith('/'))
+        // 2) Команды (fallback)
+        if (trimmed.StartsWith('/'))
         {
-            var space = text.IndexOf(' ');
-            var command = space < 0 ? text : text[..space];
-            var payload = space < 0 ? string.Empty : text[(space + 1)..].Trim();
+            var space = trimmed.IndexOf(' ');
+            var command = space < 0 ? trimmed : trimmed[..space];
+            var payload = space < 0 ? string.Empty : trimmed[(space + 1)..].Trim();
 
             switch (command)
             {
@@ -95,32 +115,39 @@ public sealed class UpdateRouter : IUpdateRouter
                     await HandleStartAsync(bot, chatId, from, payload, ct);
                     return;
                 case "/help":
-                    await bot.SendMessage(chatId, HelpText(), cancellationToken: ct);
+                    await bot.SendMessage(chatId, HelpText(), replyMarkup: ReplyKeyboards.Main, cancellationToken: ct);
                     return;
                 case "/ping":
                     await HandlePingAsync(bot, chatId, from, ct);
                     return;
                 case "/me":
-                    await HandleMeAsync(bot, chatId, from, ct);
+                    await HandleProfileCardAsync(bot, chatId, from, ct);
                     return;
                 case "/profile":
-                    _conversations.Start(telegramId, EditProfileConversation.Id, "firstName");
-                    await bot.SendMessage(chatId, "Редактирование профиля.\nВведите имя (или /cancel для отмены):", cancellationToken: ct);
+                    var st = _conversations.Start(telegramId, EditProfileConversation.Id, EditProfileConversation.StepFirstName);
+                    var kb = new InlineKeyboardMarkup(new[]
+                    {
+        new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "conversation:cancel") }
+    });
+                    var sent = await bot.SendMessage(chatId, "Введите имя:", replyMarkup: kb, cancellationToken: ct);
+                    st.PromptMessageId = sent.MessageId;
                     return;
                 case "/privacy":
-                    await HandlePrivacyAsync(bot, chatId, from, ct);
+                    await SendPrivacyButtonsAsync(bot, chatId, from, ct);
                     return;
                 case "/delete_me":
-                    await HandleDeleteMeAsync(bot, chatId, ct);
+                    await SendDeleteButtonsAsync(bot, chatId, ct);
                     return;
                 default:
-                    await bot.SendMessage(chatId, "Неизвестная команда. /help — список.", cancellationToken: ct);
+                    await bot.SendMessage(chatId, "Неизвестная команда. Используйте кнопки ниже.", replyMarkup: ReplyKeyboards.Main, cancellationToken: ct);
                     return;
             }
         }
 
-        await bot.SendMessage(chatId, "Я понимаю только команды. /help — список.", cancellationToken: ct);
+        await bot.SendMessage(chatId, "Используйте кнопки ниже.", replyMarkup: ReplyKeyboards.Main, cancellationToken: ct);
     }
+
+    // ---------- экраны ----------
 
     private async Task HandleStartAsync(
         ITelegramBotClient bot, long chatId, User from, string payload, CancellationToken ct)
@@ -135,21 +162,11 @@ public sealed class UpdateRouter : IUpdateRouter
         }
 
         await bot.SendMessage(chatId,
-            $"Привет, {from.FirstName}! Я GuidHub.\n/help — список команд.",
-            cancellationToken: ct);
+            $"Привет, {from.FirstName}! Я GuidHub.\nВыберите действие:",
+            replyMarkup: ReplyKeyboards.Main, cancellationToken: ct);
     }
 
-    private async Task HandlePingAsync(
-        ITelegramBotClient bot, long chatId, User from, CancellationToken ct)
-    {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
-        var text = me.IsSuccess
-            ? $"pong\nВы вошли как <b>{me.Value!.Username}</b> (id: <code>{me.Value.Id}</code>)"
-            : $"pong\nНо API вернул ошибку: {me.Error} ({me.StatusCode})";
-        await bot.SendMessage(chatId, text, parseMode: ParseMode.Html, cancellationToken: ct);
-    }
-
-    private async Task HandleMeAsync(
+    private async Task HandleProfileCardAsync(
         ITelegramBotClient bot, long chatId, User from, CancellationToken ct)
     {
         var me = await _api.GetMeAsync(from.Id, from, ct);
@@ -172,13 +189,47 @@ public sealed class UpdateRouter : IUpdateRouter
             $"Email: {Escape(email)}\n" +
             $"Профиль: {pub}";
 
+        var kb = new InlineKeyboardMarkup(new[]
+        {
+            new[]
+            {
+                InlineKeyboardButton.WithCallbackData("✏️ Имя", "profile:edit:firstName"),
+                InlineKeyboardButton.WithCallbackData("✏️ Фамилия", "profile:edit:lastName"),
+                InlineKeyboardButton.WithCallbackData("✏️ Телефон", "profile:edit:phone")
+            },
+            new[]
+            {
+                InlineKeyboardButton.WithCallbackData("🔒 Приватность", "profile:privacy"),
+                InlineKeyboardButton.WithCallbackData("🗑 Удалить аккаунт", "profile:delete")
+            }
+        });
+
+        await bot.SendMessage(chatId, text, parseMode: ParseMode.Html, replyMarkup: kb, cancellationToken: ct);
+    }
+
+    private async Task HandleSettingsAsync(ITelegramBotClient bot, long chatId, CancellationToken ct)
+    {
+        var kb = new InlineKeyboardMarkup(new[]
+        {
+            new[] { InlineKeyboardButton.WithCallbackData("🔒 Приватность", "settings:privacy") },
+            new[] { InlineKeyboardButton.WithCallbackData("🗑 Удалить аккаунт", "settings:delete") }
+        });
+        await bot.SendMessage(chatId, "⚙️ Настройки:", replyMarkup: kb, cancellationToken: ct);
+    }
+
+    private async Task HandlePingAsync(
+        ITelegramBotClient bot, long chatId, User from, CancellationToken ct)
+    {
+        var me = await _api.GetMeAsync(from.Id, from, ct);
+        var text = me.IsSuccess
+            ? $"pong\nВы вошли как <b>{me.Value!.Username}</b> (id: <code>{me.Value.Id}</code>)"
+            : $"pong\nНо API вернул ошибку: {me.Error} ({me.StatusCode})";
         await bot.SendMessage(chatId, text, parseMode: ParseMode.Html, cancellationToken: ct);
     }
 
-    private async Task HandlePrivacyAsync(
+    private async Task SendPrivacyButtonsAsync(
         ITelegramBotClient bot, long chatId, User from, CancellationToken ct)
     {
-        // Чтобы показать текущий статус — запросим профиль (best-effort, не блокируем)
         var me = await _api.GetMeAsync(from.Id, from, ct);
         var status = me.IsSuccess && me.Value is { } v
             ? (v.IsProfilePublic ? "🌐 публичный" : "🔒 приватный")
@@ -192,13 +243,12 @@ public sealed class UpdateRouter : IUpdateRouter
                 InlineKeyboardButton.WithCallbackData("Сделать приватным", "privacy:private")
             }
         });
-
         await bot.SendMessage(chatId,
             $"Сейчас профиль: <b>{status}</b>\nВыберите действие:",
             parseMode: ParseMode.Html, replyMarkup: kb, cancellationToken: ct);
     }
 
-    private async Task HandleDeleteMeAsync(ITelegramBotClient bot, long chatId, CancellationToken ct)
+    private async Task SendDeleteButtonsAsync(ITelegramBotClient bot, long chatId, CancellationToken ct)
     {
         var kb = new InlineKeyboardMarkup(new[]
         {
@@ -208,7 +258,6 @@ public sealed class UpdateRouter : IUpdateRouter
                 InlineKeyboardButton.WithCallbackData("Отмена", "delete:cancel")
             }
         });
-
         await bot.SendMessage(chatId,
             "Вы уверены? Аккаунт будет помечен на удаление. В течение 30 дней можно восстановить.",
             replyMarkup: kb, cancellationToken: ct);
@@ -221,13 +270,9 @@ public sealed class UpdateRouter : IUpdateRouter
             .Replace(">", "&gt;");
 
     private static string HelpText() =>
-        "Доступные команды:\n" +
-        "/start — начать\n" +
-        "/help — помощь\n" +
-        "/ping — проверка связи с API\n" +
-        "/me — мой профиль\n" +
-        "/profile — редактировать профиль\n" +
-        "/privacy — публичность профиля\n" +
-        "/delete_me — удалить аккаунт\n" +
-        "/cancel — отменить текущий диалог";
+        "GuidHub — помощь.\n\n" +
+        "👤 Профиль — карточка профиля и кнопки редактирования.\n" +
+        "⚙️ Настройки — приватность и удаление аккаунта.\n" +
+        "📖 Помощь — этот текст.\n\n" +
+        "В любом диалоге можно отправить /cancel, чтобы отменить ввод.";
 }

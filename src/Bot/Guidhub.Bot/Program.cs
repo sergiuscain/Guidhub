@@ -24,6 +24,9 @@ builder.Services.AddSingleton<CallbackRouter>();
 builder.Services.AddSingleton<IConversationHandler, EditProfileConversation>();
 builder.Services.AddSingleton<ICallbackHandler, PrivacyCallbackHandler>();
 builder.Services.AddSingleton<ICallbackHandler, DeleteAccountCallbackHandler>();
+builder.Services.AddSingleton<ICallbackHandler, ProfileCallbackHandler>();
+builder.Services.AddSingleton<ICallbackHandler, SettingsCallbackHandler>();
+builder.Services.AddSingleton<ICallbackHandler, ConversationCallbackHandler>();
 
 builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =>
 {
