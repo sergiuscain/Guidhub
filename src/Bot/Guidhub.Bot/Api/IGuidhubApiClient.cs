@@ -1,4 +1,4 @@
-using Guidhub.Bot.Api.Dtos;
+using Guidhub.Bot.Dtos;
 
 namespace Guidhub.Bot.Api;
 

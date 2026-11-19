@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Guidhub.Bot.Api.Dtos;
 using Guidhub.Bot.Configuration;
+using Guidhub.Bot.Dtos;
 using Microsoft.Extensions.Options;
 
 namespace Guidhub.Bot.Api;
