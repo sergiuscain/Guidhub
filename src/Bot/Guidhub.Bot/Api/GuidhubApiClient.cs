@@ -1,9 +1,11 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
+using Guidhub.Bot.Api.Dtos;
 using Guidhub.Bot.Configuration;
 using Guidhub.Bot.Dtos;
 using Microsoft.Extensions.Options;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Telegram.Bot.Types;
 
 namespace Guidhub.Bot.Api;
 
@@ -15,77 +17,222 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
     private readonly ISessionStore _sessions;
     private readonly ILogger<GuidhubApiClient> _log;
     private readonly Uri _baseUri;
+    private readonly AuthOptions _authOptions;
+    private readonly TelegramOptions _telegramOptions;
 
     public GuidhubApiClient(
         HttpClient http,
         ISessionStore sessions,
         IOptions<ApiOptions> apiOptions,
+        IOptions<AuthOptions> authOptions,
+        IOptions<TelegramOptions> telegramOptions,
         ILogger<GuidhubApiClient> log)
     {
         _http = http;
         _sessions = sessions;
         _log = log;
+        _authOptions = authOptions.Value;
+        _telegramOptions = telegramOptions.Value;
         _baseUri = new Uri(apiOptions.Value.BaseUrl);
         _http.BaseAddress = _baseUri;
     }
 
-    public async Task<ApiResult<DevLoginResponse>> DevLoginAsync(
+    // ---------- auth ----------
+
+    public async Task<ApiResult<AuthResponse>> DevLoginAsync(
         long telegramId, string? telegramUsername, CancellationToken ct)
     {
         var username = string.IsNullOrWhiteSpace(telegramUsername)
-            ? $"tg_{telegramId}"
-            : $"tg_{telegramUsername}";
+            ? $"user_{telegramId}"
+            : telegramUsername;
 
         var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/dev-login")
         {
-            Content = JsonContent.Create(new DevLoginRequest(username), options: JsonOpts)
+            Content = JsonContent.Create(new { username }, options: JsonOpts)
         };
 
         var resp = await _http.SendAsync(req, ct);
         if (!resp.IsSuccessStatusCode)
         {
             var body = await SafeRead(resp, ct);
-            _log.LogWarning("DevLogin failed {Status}: {Body}", (int)resp.StatusCode, body);
-            return ApiResult<DevLoginResponse>.Fail(body ?? resp.ReasonPhrase ?? "DevLogin failed", (int)resp.StatusCode);
+            _log.LogWarning("DevLogin failed {Status}: {Body}", resp.StatusCode, body);
+            return ApiResult<AuthResponse>.Fail(body ?? resp.ReasonPhrase ?? "DevLogin failed", (int)resp.StatusCode);
         }
 
         StoreCookies(telegramId, resp);
-
-        var dto = await resp.Content.ReadFromJsonAsync<DevLoginResponse>(JsonOpts, ct);
+        var dto = await resp.Content.ReadFromJsonAsync<AuthResponse>(JsonOpts, ct);
         return dto is null
-            ? ApiResult<DevLoginResponse>.Fail("Empty DevLogin response", 200)
-            : ApiResult<DevLoginResponse>.Ok(dto);
+            ? ApiResult<AuthResponse>.Fail("Empty DevLogin response", 200)
+            : ApiResult<AuthResponse>.Ok(dto);
     }
 
-    public async Task<ApiResult<MeDto>> GetMeAsync(long telegramId, CancellationToken ct)
+    public async Task<ApiResult<AuthResponse>> TelegramBotLoginAsync(
+        TelegramBotAuthRequest request, CancellationToken ct)
     {
-        var first = await SendWithCookies(HttpMethod.Get, "/api/v1/users/me", telegramId, ct);
-        if (first.StatusCode == HttpStatusCode.Unauthorized)
+        var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/telegram-bot")
         {
-            _log.LogInformation("GetMe 401 for tg {TgId}, retrying after DevLogin", telegramId);
-            var login = await DevLoginAsync(telegramId, telegramUsername: null, ct);
-            if (!login.IsSuccess) return ApiResult<MeDto>.Fail(login.Error ?? "DevLogin failed", login.StatusCode);
+            Content = JsonContent.Create(request, options: JsonOpts)
+        };
+        req.Headers.Add("X-Bot-Secret", _telegramOptions.BotSecret);
 
-            first = await SendWithCookies(HttpMethod.Get, "/api/v1/users/me", telegramId, ct);
+        var resp = await _http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            _log.LogWarning("TelegramBotLogin failed {Status}: {Body}", resp.StatusCode, body);
+            return ApiResult<AuthResponse>.Fail(body ?? resp.ReasonPhrase ?? "Auth failed", (int)resp.StatusCode);
         }
 
-        if (!first.IsSuccessStatusCode)
+        StoreCookies(request.TelegramId, resp);
+        var dto = await resp.Content.ReadFromJsonAsync<AuthResponse>(JsonOpts, ct);
+        return dto is null
+            ? ApiResult<AuthResponse>.Fail("Empty auth response", 200)
+            : ApiResult<AuthResponse>.Ok(dto);
+    }
+
+    private async Task<ApiResult<AuthResponse>> EnsureAuthAsync(
+        long telegramId, User? tgUser, CancellationToken ct)
+    {
+        return _authOptions.Mode switch
         {
-            var body = await SafeRead(first, ct);
-            return ApiResult<MeDto>.Fail(body ?? first.ReasonPhrase ?? "GetMe failed", (int)first.StatusCode);
+            "DevLogin" => await DevLoginAsync(telegramId, tgUser?.Username, ct),
+            "TelegramBot" => await TelegramBotLoginAsync(new TelegramBotAuthRequest(
+                telegramId,
+                tgUser?.Username,
+                tgUser?.FirstName,
+                tgUser?.LastName), ct),
+            _ => throw new InvalidOperationException($"Unknown Auth:Mode '{_authOptions.Mode}'")
+        };
+    }
+
+    // ---------- profile ----------
+
+    public async Task<ApiResult<MeDto>> GetMeAsync(
+        long telegramId, User? tgUser, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Get, "/api/v1/users/me", telegramId, ct);
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            _log.LogInformation("GetMe 401 for tg {TgId}, retrying after EnsureAuth", telegramId);
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult<MeDto>.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            resp = await SendWithCookies(HttpMethod.Get, "/api/v1/users/me", telegramId, ct);
         }
 
-        StoreCookies(telegramId, first);
-        var dto = await first.Content.ReadFromJsonAsync<MeDto>(JsonOpts, ct);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult<MeDto>.Fail(body ?? resp.ReasonPhrase ?? "GetMe failed", (int)resp.StatusCode);
+        }
+
+        var dto = await resp.Content.ReadFromJsonAsync<MeDto>(JsonOpts, ct);
         return dto is null
             ? ApiResult<MeDto>.Fail("Empty GetMe response", 200)
             : ApiResult<MeDto>.Ok(dto);
     }
 
-    private async Task<HttpResponseMessage> SendWithCookies(
-        HttpMethod method, string path, long telegramId, CancellationToken ct)
+    public async Task<ApiResult<MeDto>> UpdateMeAsync(
+        long telegramId, User? tgUser, UpdateMyProfileRequest request, CancellationToken ct)
     {
-        var req = new HttpRequestMessage(method, path);
+        var resp = await SendWithCookies(HttpMethod.Put, "/api/v1/users/me", telegramId, ct,
+            content: JsonContent.Create(request, options: JsonOpts));
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult<MeDto>.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            resp = await SendWithCookies(HttpMethod.Put, "/api/v1/users/me", telegramId, ct,
+                content: JsonContent.Create(request, options: JsonOpts));
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult<MeDto>.Fail(body ?? resp.ReasonPhrase ?? "UpdateMe failed", (int)resp.StatusCode);
+        }
+
+        // PUT /users/me может вернуть MeDto или пустое тело — обработаем оба случая
+        var raw = await resp.Content.ReadAsStringAsync(ct);
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            try
+            {
+                var dto = JsonSerializer.Deserialize<MeDto>(raw, JsonOpts);
+                if (dto is not null) return ApiResult<MeDto>.Ok(dto);
+            }
+            catch (JsonException) { /* fallthrough */ }
+        }
+
+        return await GetMeAsync(telegramId, tgUser, ct);
+    }
+
+    public async Task<ApiResult<MeDto>> TogglePrivacyAsync(
+        long telegramId, User? tgUser, bool isPublic, CancellationToken ct)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Patch, "/api/v1/users/me/privacy")
+        {
+            Content = JsonContent.Create(new TogglePrivacyRequest(isPublic), options: JsonOpts)
+        };
+        var container = _sessions.GetOrCreate(telegramId);
+        var cookie = container.GetCookieHeader(_baseUri);
+        if (!string.IsNullOrEmpty(cookie)) req.Headers.Add("Cookie", cookie);
+
+        var resp = await _http.SendAsync(req, ct);
+        StoreCookies(telegramId, resp);
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult<MeDto>.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            return await TogglePrivacyAsync(telegramId, tgUser, isPublic, ct);
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult<MeDto>.Fail(body ?? resp.ReasonPhrase ?? "TogglePrivacy failed", (int)resp.StatusCode);
+        }
+
+        // 204 или MeDto — в любом случае запрашиваем свежий профиль для консистентности
+        return await GetMeAsync(telegramId, tgUser, ct);
+    }
+
+    public async Task<ApiResult> DeleteMeAsync(
+        long telegramId, User? tgUser, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Delete, "/api/v1/users/me", telegramId, ct);
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            resp = await SendWithCookies(HttpMethod.Delete, "/api/v1/users/me", telegramId, ct);
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult.Fail(body ?? resp.ReasonPhrase ?? "DeleteMe failed", (int)resp.StatusCode);
+        }
+
+        return ApiResult.Ok((int)resp.StatusCode);
+    }
+
+    // ---------- infra ----------
+
+    private async Task<HttpResponseMessage> SendWithCookies(
+        HttpMethod method, string path, long telegramId, CancellationToken ct,
+        HttpContent? content = null)
+    {
+        var req = new HttpRequestMessage(method, path) { Content = content };
         var container = _sessions.GetOrCreate(telegramId);
         var cookieHeader = container.GetCookieHeader(_baseUri);
         if (!string.IsNullOrEmpty(cookieHeader))

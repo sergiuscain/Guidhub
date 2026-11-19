@@ -1,13 +1,26 @@
+using Guidhub.Bot.Api.Dtos;
 using Guidhub.Bot.Dtos;
+using Telegram.Bot.Types;
 
 namespace Guidhub.Bot.Api;
 
 public interface IGuidhubApiClient
 {
-    /// <summary>Логин/создание пользователя через dev-login. Сохраняет cookie в сессию telegramId.</summary>
-    Task<ApiResult<DevLoginResponse>> DevLoginAsync(
+    Task<ApiResult<AuthResponse>> DevLoginAsync(
         long telegramId, string? telegramUsername, CancellationToken ct);
 
-    /// <summary>GET /users/me. При 401 — авто-DevLogin и повтор.</summary>
-    Task<ApiResult<MeDto>> GetMeAsync(long telegramId, CancellationToken ct);
+    Task<ApiResult<AuthResponse>> TelegramBotLoginAsync(
+        TelegramBotAuthRequest request, CancellationToken ct);
+
+    Task<ApiResult<MeDto>> GetMeAsync(
+        long telegramId, User? tgUser, CancellationToken ct);
+
+    Task<ApiResult<MeDto>> UpdateMeAsync(
+        long telegramId, User? tgUser, UpdateMyProfileRequest request, CancellationToken ct);
+
+    Task<ApiResult<MeDto>> TogglePrivacyAsync(
+        long telegramId, User? tgUser, bool isPublic, CancellationToken ct);
+
+    Task<ApiResult> DeleteMeAsync(
+        long telegramId, User? tgUser, CancellationToken ct);
 }

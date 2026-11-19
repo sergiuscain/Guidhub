@@ -7,6 +7,7 @@ public interface ISessionStore
 {
     CookieContainer GetOrCreate(long telegramId);
     bool Has(long telegramId);
+    void Clear(long telegramId);
 }
 
 public sealed class SessionStore : ISessionStore
@@ -15,6 +16,8 @@ public sealed class SessionStore : ISessionStore
 
     public CookieContainer GetOrCreate(long telegramId) =>
         _cookies.GetOrAdd(telegramId, _ => new CookieContainer());
+
+    public void Clear(long telegramId) => _cookies.TryRemove(telegramId, out _);
 
     public bool Has(long telegramId) => _cookies.ContainsKey(telegramId);
 }

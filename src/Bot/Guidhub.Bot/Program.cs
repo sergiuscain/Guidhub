@@ -1,6 +1,8 @@
 using Guidhub.Bot.Api;
 using Guidhub.Bot.Configuration;
 using Guidhub.Bot.Telegram;
+using Guidhub.Bot.Telegram.Callbacks;
+using Guidhub.Bot.Telegram.Conversations;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
@@ -17,6 +19,11 @@ builder.Services
 
 builder.Services.AddSingleton<ISessionStore, SessionStore>();
 builder.Services.AddSingleton<IUpdateRouter, UpdateRouter>();
+builder.Services.AddSingleton<IConversationStore, ConversationStore>();
+builder.Services.AddSingleton<CallbackRouter>();
+builder.Services.AddSingleton<IConversationHandler, EditProfileConversation>();
+builder.Services.AddSingleton<ICallbackHandler, PrivacyCallbackHandler>();
+builder.Services.AddSingleton<ICallbackHandler, DeleteAccountCallbackHandler>();
 
 builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =>
 {

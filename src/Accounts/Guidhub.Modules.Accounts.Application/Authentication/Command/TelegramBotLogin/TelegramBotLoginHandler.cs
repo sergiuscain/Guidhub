@@ -27,10 +27,10 @@ public sealed class TelegramBotLoginHandler
         if (user is null)
         {
             string username = string.IsNullOrWhiteSpace(request.Username)
-                ? $"tg_{request.TelegramId}"
-                : $"tg_{request.Username}";
+                ? $"user_{request.TelegramId}"
+                : request.Username;
 
-            // Коллизия: если tg_<username> занят другим telegramId — добавляем суффикс
+            // Коллизия: если username занят другим telegramId — добавляем суффикс
             string baseUsername = username;
             int suffix = 2;
             while (await _db.Users.AnyAsync(u => u.Username == username, ct))
