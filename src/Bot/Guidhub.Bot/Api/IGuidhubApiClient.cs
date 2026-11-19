@@ -23,4 +23,7 @@ public interface IGuidhubApiClient
 
     Task<ApiResult> DeleteMeAsync(
         long telegramId, User? tgUser, CancellationToken ct);
+
+    Task<ApiResult> BecomeGuideAsync(
+    long telegramId, User? tgUser, BecomeGuideRequest request, CancellationToken ct);
 }

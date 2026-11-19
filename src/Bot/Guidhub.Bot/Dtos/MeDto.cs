@@ -16,3 +16,9 @@ public sealed record MeDto(
     [property: JsonPropertyName("bloodType")] string? BloodType,
     [property: JsonPropertyName("isProfilePublic")] bool IsProfilePublic,
     [property: JsonPropertyName("roles")] IReadOnlyList<string> Roles);
+
+public static class MeDtoExtensions
+{
+    public static bool IsGuide(this MeDto me) =>
+        me.Roles.Any(r => string.Equals(r, "Guide", StringComparison.OrdinalIgnoreCase));
+}

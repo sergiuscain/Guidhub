@@ -259,4 +259,29 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
         try { return await resp.Content.ReadAsStringAsync(ct); }
         catch { return null; }
     }
+
+    public async Task<ApiResult> BecomeGuideAsync(
+    long telegramId, User? tgUser, BecomeGuideRequest request, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Post, "/api/v1/guides/become", telegramId, ct,
+            content: JsonContent.Create(request, options: JsonOpts));
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            resp = await SendWithCookies(HttpMethod.Post, "/api/v1/guides/become", telegramId, ct,
+                content: JsonContent.Create(request, options: JsonOpts));
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult.Fail(body ?? resp.ReasonPhrase ?? "BecomeGuide failed", (int)resp.StatusCode);
+        }
+
+        return ApiResult.Ok((int)resp.StatusCode);
+    }
 }
