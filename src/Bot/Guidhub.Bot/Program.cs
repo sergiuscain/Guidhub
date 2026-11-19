@@ -1,23 +1,52 @@
+using Guidhub.Bot.Api;
+using Guidhub.Bot.Configuration;
+using Guidhub.Bot.Telegram;
+using Microsoft.Extensions.Options;
+using Telegram.Bot;
+using Telegram.Bot.Polling;
+using Telegram.Bot.Types.Enums;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services
+    .AddOptions<TelegramOptions>().BindConfiguration(TelegramOptions.SectionName).ValidateOnStart();
+builder.Services
+    .AddOptions<ApiOptions>().BindConfiguration(ApiOptions.SectionName).ValidateOnStart();
+builder.Services
+    .AddOptions<AuthOptions>().BindConfiguration(AuthOptions.SectionName).ValidateOnStart();
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddSingleton<ISessionStore, SessionStore>();
+builder.Services.AddSingleton<IUpdateRouter, UpdateRouter>();
+
+builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =>
+{
+    var opts = sp.GetRequiredService<IOptions<ApiOptions>>().Value;
+    http.BaseAddress = new Uri(opts.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(30);
+})
+.ConfigurePrimaryHttpMessageHandler(sp =>
+{
+    var opts = sp.GetRequiredService<IOptions<ApiOptions>>().Value;
+    var handler = new HttpClientHandler();
+    if (opts.IgnoreSslErrors)
+    {
+        handler.ServerCertificateCustomValidationCallback =
+            HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
+    }
+    return handler;
+});
+
+builder.Services.AddSingleton<ITelegramBotClient>(sp =>
+{
+    var opts = sp.GetRequiredService<IOptions<TelegramOptions>>().Value;
+    return new TelegramBotClient(opts.BotToken);
+});
+
+builder.Services.AddHostedService<BotPollingService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
-app.MapControllers();
+// Health endpoint для проверки, что процесс жив (не для Telegram)
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.Run();
