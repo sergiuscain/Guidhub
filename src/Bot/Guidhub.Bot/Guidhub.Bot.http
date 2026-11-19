@@ -1,0 +1,6 @@
+@Guidhub.Bot_HostAddress = http://localhost:5202
+
+GET {{Guidhub.Bot_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
