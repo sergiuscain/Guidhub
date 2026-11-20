@@ -284,4 +284,48 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
 
         return ApiResult.Ok((int)resp.StatusCode);
     }
+
+    // ---------- geography ----------
+
+    public Task<ApiResult<List<CountryDto>>> GetCountriesAsync(
+        long telegramId, User? tgUser, CancellationToken ct)
+        => GetListAsync<CountryDto>("/api/v1/geography/countries", telegramId, tgUser, ct);
+
+    public Task<ApiResult<List<RegionDto>>> GetRegionsAsync(
+        long telegramId, User? tgUser, int countryId, CancellationToken ct)
+        => GetListAsync<RegionDto>($"/api/v1/geography/countries/{countryId}/regions", telegramId, tgUser, ct);
+
+    public Task<ApiResult<List<CityDto>>> GetCitiesAsync(
+        long telegramId, User? tgUser, int regionId, CancellationToken ct)
+        => GetListAsync<CityDto>($"/api/v1/geography/regions/{regionId}/cities", telegramId, tgUser, ct);
+
+    public Task<ApiResult<List<LocationDto>>> GetLocationsAsync(
+        long telegramId, User? tgUser, int cityId, CancellationToken ct)
+        => GetListAsync<LocationDto>($"/api/v1/geography/cities/{cityId}/locations", telegramId, tgUser, ct);
+
+    private async Task<ApiResult<List<T>>> GetListAsync<T>(
+        string path, long telegramId, User? tgUser, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Get, path, telegramId, ct);
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult<List<T>>.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            resp = await SendWithCookies(HttpMethod.Get, path, telegramId, ct);
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult<List<T>>.Fail(body ?? resp.ReasonPhrase ?? $"GET {path} failed", (int)resp.StatusCode);
+        }
+
+        var list = await resp.Content.ReadFromJsonAsync<List<T>>(JsonOpts, ct);
+        return list is null
+            ? ApiResult<List<T>>.Fail("Empty response", 200)
+            : ApiResult<List<T>>.Ok(list);
+    }
 }

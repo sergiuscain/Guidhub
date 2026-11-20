@@ -22,6 +22,7 @@ public sealed class UpdateRouter : IUpdateRouter
     private readonly IConversationStore _conversations;
     private readonly IReadOnlyList<IConversationHandler> _conversationHandlers;
     private readonly CallbackRouter _callbacks;
+    private readonly GeographyCallbackHandler _geo;
     private readonly ILogger<UpdateRouter> _log;
 
     public UpdateRouter(
@@ -29,12 +30,14 @@ public sealed class UpdateRouter : IUpdateRouter
         IConversationStore conversations,
         IEnumerable<IConversationHandler> conversationHandlers,
         CallbackRouter callbacks,
+        GeographyCallbackHandler geo,
         ILogger<UpdateRouter> log)
     {
         _api = api;
         _conversations = conversations;
         _conversationHandlers = conversationHandlers.ToList();
         _callbacks = callbacks;
+        _geo = geo;
         _log = log;
     }
 
@@ -82,7 +85,7 @@ public sealed class UpdateRouter : IUpdateRouter
 
             case ReplyKeyboards.GeographyButton:
                 _conversations.Clear(telegramId);
-                await bot.SendMessage(chatId, "🧭 Раздел «География» в разработке.", cancellationToken: ct);
+                await _geo.SendCountriesAsync(bot, chatId, from, ct);
                 return;
 
             case ReplyKeyboards.MyEventsButton:
