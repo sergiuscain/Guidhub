@@ -230,9 +230,9 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
     private static string StatusEmoji(string status) => status switch
     {
-        "Draft" => "[Черновик]📝",
-        "Published" => "[Опубликовано]✅",
-        "Archived" => "[Архив]📦",
+        "Draft" => "[Черновик]",
+        "Published" => "[Опубликовано]",
+        "Archived" => "[Архив]",
         _ => "•"
     };
 
