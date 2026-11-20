@@ -24,4 +24,8 @@ public interface IGuidhubApiClient
     Task<ApiResult<List<RegionDto>>> GetRegionsAsync(long telegramId, User? tgUser, int countryId, CancellationToken ct);
     Task<ApiResult<List<CityDto>>> GetCitiesAsync(long telegramId, User? tgUser, int regionId, CancellationToken ct);
     Task<ApiResult<List<LocationDto>>> GetLocationsAsync(long telegramId, User? tgUser, int cityId, CancellationToken ct);
+    Task<ApiResult<List<GuideEventListItemDto>>> GetGuideEventsAsync(long telegramId, User? tgUser, Guid guideId, CancellationToken ct);
+    Task<ApiResult<EventDto>> GetEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
+    Task<ApiResult> PublishEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
+    Task<ApiResult> DeleteEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
 }

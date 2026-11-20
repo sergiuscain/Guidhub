@@ -1,8 +1,10 @@
 using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 using Guidhub.Modules.Tours.Application.Events.Commands.DeleteEvent;
 using Guidhub.Modules.Tours.Application.Events.Commands.PublishEvent;
+using Guidhub.Modules.Tours.Application.Events.Queries.GetAllMyEvents;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetGuideEvents;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetPublicEvent;
+using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -19,6 +21,13 @@ public static class ToursEndpoints
             .RequireAuthorization()
             .WithTags("Tours (Guide)");
 
+        // Получение всех мероприятий гида
+        group.MapGet("/AllEvents", async(ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            Guid guideId = GetUserId(principal);
+            List<Event> result = await mediator.Send(new GetAllMyEventsQuery(guideId), ct);
+            return Results.Ok(result);
+        });
         // Создание
         group.MapPost("/events", async (
             CreateEventRequest request,
@@ -83,7 +92,7 @@ public static class ToursEndpoints
             }
         });
 
-        // Все мероприятия гида
+        // Все публичные мероприятия гида
         group.MapGet("/guides/{guideId:guid}/events", async (Guid guideId, IMediator mediator, CancellationToken ct) =>
         {
             List<GuideEventShortDto> result = await mediator.Send(new GetGuideEventsQuery(guideId), ct);

@@ -23,6 +23,7 @@ public sealed class UpdateRouter : IUpdateRouter
     private readonly IReadOnlyList<IConversationHandler> _conversationHandlers;
     private readonly CallbackRouter _callbacks;
     private readonly GeographyCallbackHandler _geo;
+    private readonly EventsCallbackHandler _events;
     private readonly ILogger<UpdateRouter> _log;
 
     public UpdateRouter(
@@ -31,6 +32,7 @@ public sealed class UpdateRouter : IUpdateRouter
         IEnumerable<IConversationHandler> conversationHandlers,
         CallbackRouter callbacks,
         GeographyCallbackHandler geo,
+        EventsCallbackHandler events,
         ILogger<UpdateRouter> log)
     {
         _api = api;
@@ -38,6 +40,7 @@ public sealed class UpdateRouter : IUpdateRouter
         _conversationHandlers = conversationHandlers.ToList();
         _callbacks = callbacks;
         _geo = geo;
+        _events = events;
         _log = log;
     }
 
@@ -90,7 +93,7 @@ public sealed class UpdateRouter : IUpdateRouter
 
             case ReplyKeyboards.MyEventsButton:
                 _conversations.Clear(telegramId);
-                await bot.SendMessage(chatId, "🎫 Раздел «Мои мероприятия» в разработке.", cancellationToken: ct);
+                await _events.SendListAsync(bot, chatId, from, ct);
                 return;
 
             case ReplyKeyboards.BookingsButton:

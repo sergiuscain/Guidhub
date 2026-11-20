@@ -328,4 +328,87 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
             ? ApiResult<List<T>>.Fail("Empty response", 200)
             : ApiResult<List<T>>.Ok(list);
     }
+
+    // ---------- tours ----------
+
+    public Task<ApiResult<List<GuideEventListItemDto>>> GetGuideEventsAsync(
+        long telegramId, User? tgUser, Guid guideId, CancellationToken ct)
+        => GetListAsync<GuideEventListItemDto>($"/api/v1/tours/guides/{guideId}/events", telegramId, tgUser, ct);
+
+    public async Task<ApiResult<EventDto>> GetEventAsync(
+        long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Get, $"/api/v1/tours/events/{eventId}", telegramId, ct);
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult<EventDto>.Fail(login.Error ?? "Auth failed", login.StatusCode);
+            resp = await SendWithCookies(HttpMethod.Get, $"/api/v1/tours/events/{eventId}", telegramId, ct);
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult<EventDto>.Fail(body ?? resp.ReasonPhrase ?? "GetEvent failed", (int)resp.StatusCode);
+        }
+
+        var dto = await resp.Content.ReadFromJsonAsync<EventDto>(JsonOpts, ct);
+        return dto is null
+            ? ApiResult<EventDto>.Fail("Empty event response", 200)
+            : ApiResult<EventDto>.Ok(dto);
+    }
+
+    public Task<ApiResult> PublishEventAsync(
+        long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
+        => PostEmptyAsync($"/api/v1/tours/events/{eventId}/publish", telegramId, tgUser, ct);
+
+    public Task<ApiResult> DeleteEventAsync(
+        long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
+        => DeleteEmptyAsync($"/api/v1/tours/events/{eventId}", telegramId, tgUser, ct);
+
+    // ---------- helpers ----------
+
+    private async Task<ApiResult> PostEmptyAsync(
+        string path, long telegramId, User? tgUser, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Post, path, telegramId, ct);
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult.Fail(login.Error ?? "Auth failed", login.StatusCode);
+            resp = await SendWithCookies(HttpMethod.Post, path, telegramId, ct);
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult.Fail(body ?? resp.ReasonPhrase ?? $"POST {path} failed", (int)resp.StatusCode);
+        }
+        return ApiResult.Ok((int)resp.StatusCode);
+    }
+
+    private async Task<ApiResult> DeleteEmptyAsync(
+        string path, long telegramId, User? tgUser, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Delete, path, telegramId, ct);
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult.Fail(login.Error ?? "Auth failed", login.StatusCode);
+            resp = await SendWithCookies(HttpMethod.Delete, path, telegramId, ct);
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult.Fail(body ?? resp.ReasonPhrase ?? $"DELETE {path} failed", (int)resp.StatusCode);
+        }
+        return ApiResult.Ok((int)resp.StatusCode);
+    }
 }

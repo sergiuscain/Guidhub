@@ -31,6 +31,8 @@ builder.Services.AddSingleton<IConversationHandler, BecomeGuideConversation>();
 builder.Services.AddSingleton<ICallbackHandler, GuideCallbackHandler>();
 builder.Services.AddSingleton<GeographyCallbackHandler>();
 builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<GeographyCallbackHandler>());
+builder.Services.AddSingleton<EventsCallbackHandler>();
+builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<EventsCallbackHandler>());
 
 builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =>
 {
