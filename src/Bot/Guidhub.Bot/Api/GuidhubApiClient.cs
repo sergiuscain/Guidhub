@@ -338,7 +338,7 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
     public async Task<ApiResult<EventDto>> GetEventAsync(
         long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
     {
-        var resp = await SendWithCookies(HttpMethod.Get, $"/api/v1/tours/events/{eventId}", telegramId, ct);
+        var resp = await SendWithCookies(HttpMethod.Get, $"/api/v1/tours/events/My/{eventId}", telegramId, ct);
 
         if (resp.StatusCode == HttpStatusCode.Unauthorized)
         {
