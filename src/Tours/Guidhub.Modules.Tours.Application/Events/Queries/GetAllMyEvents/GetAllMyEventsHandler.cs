@@ -18,7 +18,7 @@ public sealed class GetAllMyEventsHandler : IRequestHandler<GetAllMyEventsQuery,
     {
         return await _db.Events
             .AsNoTracking()
-            .Where(e => e.GuideId == request.UserId)
+            .Where(e => e.GuideId == request.UserId && e.DeletedAt == null)
             .OrderByDescending(e => e.CreatedAt)
             .ToListAsync(cancellationToken);
     }
