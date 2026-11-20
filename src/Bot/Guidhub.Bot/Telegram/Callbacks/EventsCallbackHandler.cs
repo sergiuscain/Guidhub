@@ -39,7 +39,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
             return;
         }
 
-        var r = await _api.GetGuideEventsAsync(from.Id, from, me.Value.Id, ct);
+        var r = await _api.GetMyEventsAsync(from.Id, from, me.Value.Id, ct);
         if (!r.IsSuccess || r.Value is null)
         {
             await bot.SendMessage(chatId, $"Не удалось загрузить мероприятия: {r.Error}", cancellationToken: ct);
@@ -116,7 +116,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
             return;
         }
 
-        var r = await _api.GetGuideEventsAsync(from.Id, from, me.Value.Id, ct);
+        var r = await _api.GetMyEventsAsync(from.Id, from, me.Value.Id, ct);
         if (!r.IsSuccess || r.Value is null)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось загрузить мероприятия: {r.Error}", null, ct);

@@ -331,9 +331,9 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
 
     // ---------- tours ----------
 
-    public Task<ApiResult<List<GuideEventListItemDto>>> GetGuideEventsAsync(
+    public Task<ApiResult<List<GuideEventListItemDto>>> GetMyEventsAsync(
         long telegramId, User? tgUser, Guid guideId, CancellationToken ct)
-        => GetListAsync<GuideEventListItemDto>($"/api/v1/tours/guides/{guideId}/events", telegramId, tgUser, ct);
+        => GetListAsync<GuideEventListItemDto>($"/api/v1/tours/AllEvents", telegramId, tgUser, ct);
 
     public async Task<ApiResult<EventDto>> GetEventAsync(
         long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
