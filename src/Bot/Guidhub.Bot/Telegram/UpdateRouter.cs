@@ -54,8 +54,24 @@ public sealed class UpdateRouter : IUpdateRouter
                     await HandleMessageAsync(bot, msg, text, ct);
                     break;
                 case UpdateType.CallbackQuery when update.CallbackQuery is { } cb:
+                    // Если есть активный FSM создания мероприятия и callback его — отдаём ему
+                    if (cb.From is not null
+                        && _conversations.TryGet(cb.From.Id, out var fsm)
+                        && fsm.ConversationId == CreateEventConversation.Id
+                        && cb.Data is not null
+                        && cb.Data.StartsWith(CreateEventConversation.CallbackPrefix + ":"))
+                    {
+                        var h = _conversationHandlers.FirstOrDefault(x => x.ConversationId == CreateEventConversation.Id);
+                        if (h is not null)
+                        {
+                            await h.HandleCallbackAsync(bot, cb, fsm, ct);
+                            await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct);
+                            return;
+                        }
+                    }
                     await _callbacks.HandleAsync(bot, cb, ct);
                     break;
+
             }
         }
         catch (Exception ex)

@@ -1,7 +1,7 @@
 using Guidhub.Bot.Api;
-using Guidhub.Bot.Api.Dtos;
 using Guidhub.Bot.Configuration;
 using Guidhub.Bot.Dtos;
+using Guidhub.Bot.Telegram.Conversations;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -16,11 +16,16 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
     private readonly IGuidhubApiClient _api;
     private readonly TelegramOptions _tg;
+    private readonly IConversationStore _conversations;
 
-    public EventsCallbackHandler(IGuidhubApiClient api, IOptions<TelegramOptions> tg)
+    public EventsCallbackHandler(
+        IGuidhubApiClient api, 
+        IOptions<TelegramOptions> tg,
+        IConversationStore conversations)
     {
         _api = api;
         _tg = tg.Value;
+        _conversations = conversations;
     }
 
     // ---------- entry point из reply-меню ----------
@@ -48,17 +53,22 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
         if (r.Value.Count == 0)
         {
+            var emptyKb = new InlineKeyboardMarkup(new[]
+            {
+        new[] { InlineKeyboardButton.WithCallbackData("➕ Создать мероприятие", "event:create") }
+    });
             await bot.SendMessage(chatId,
-                "🎫 У вас пока нет мероприятий.\nСоздание появится в следующем шаге.",
-                cancellationToken: ct);
+                "🎫 У вас пока нет мероприятий.",
+                replyMarkup: emptyKb, cancellationToken: ct);
             return;
         }
 
         var rows = r.Value
             .Select(e => new[] { InlineKeyboardButton.WithCallbackData(
-                $"{StatusEmoji(e.Status)} {Truncate(e.Title, 40)} — {e.Price:0} ₽",
+                $"{StatusLable(e.Status)} {Truncate(e.Title, 40)} — {e.Price:0} ₽",
                 $"event:view:{e.Id}") })
             .ToList();
+        rows.Add(new[] { InlineKeyboardButton.WithCallbackData("➕ Создать мероприятие", "event:create") });
 
         await bot.SendMessage(chatId, "🎫 Ваши мероприятия:",
             replyMarkup: new InlineKeyboardMarkup(rows), cancellationToken: ct);
@@ -97,6 +107,19 @@ public sealed class EventsCallbackHandler : ICallbackHandler
                 await HandleDeleteConfirmAsync(bot, chatId, msgId, from, confId, ct);
                 break;
 
+            case "create":
+                // Стартуем FSM создания мероприятия.
+                // Шаг "title" — первое текстовое поле. Prompt с кнопкой отмены (cev:cancel).
+                var st = _conversations.Start(from.Id, CreateEventConversation.Id, "title");
+                var startKb = new InlineKeyboardMarkup(new[]
+                {
+        new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") }
+    });
+                var sent = await bot.SendMessage(chatId, "Введите название мероприятия:",
+                    replyMarkup: startKb, cancellationToken: ct);
+                st.PromptMessageId = sent.MessageId;
+                break;
+
             default:
                 await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct);
                 return;
@@ -125,15 +148,20 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
         if (r.Value.Count == 0)
         {
-            await EditAsync(bot, chatId, msgId, "🎫 У вас пока нет мероприятий.", null, ct);
+            var emptyKb = new InlineKeyboardMarkup(new[]
+            {
+        new[] { InlineKeyboardButton.WithCallbackData("➕ Создать мероприятие", "event:create") }
+    });
+            await EditAsync(bot, chatId, msgId, "🎫 У вас пока нет мероприятий.", emptyKb, ct);
             return;
         }
 
         var rows = r.Value
             .Select(e => new[] { InlineKeyboardButton.WithCallbackData(
-                $"{StatusEmoji(e.Status)} {Truncate(e.Title, 40)} — {e.Price:0} ₽",
+                $"{StatusLable(e.Status)} {Truncate(e.Title, 40)} — {e.Price:0} ₽",
                 $"event:view:{e.Id}") })
             .ToList();
+        rows.Add(new[] { InlineKeyboardButton.WithCallbackData("➕ Создать мероприятие", "event:create") });
 
         await EditAsync(bot, chatId, msgId, "🎫 Ваши мероприятия:",
             new InlineKeyboardMarkup(rows), ct);
@@ -157,11 +185,11 @@ public sealed class EventsCallbackHandler : ICallbackHandler
             "PaidLocally" => "оплата на месте",
             _ => e.PaymentType
         };
-        var duration = e.DurationMinutes is { } d ? $"{d} мин" : "—";
+        var duration = e.DurationExcursion;
 
         var text =
             $"<b>{Escape(e.Title)}</b>\n" +
-            $"Статус: {StatusEmoji(e.Status)} {Escape(e.Status)}\n" +
+            $"Статус: {StatusLable(e.Status)} {Escape(e.Status)}\n" +
             $"Цена: {e.Price:0} {Escape(e.Currency)} ({Escape(payment)})\n" +
             $"Место сбора: {Escape(e.DeparturePoint)}\n" +
             $"Длительность: {Escape(duration)}\n\n" +
@@ -182,7 +210,6 @@ public sealed class EventsCallbackHandler : ICallbackHandler
         var r = await _api.PublishEventAsync(from.Id, from, eventId, ct);
         if (!r.IsSuccess)
         {
-            await bot.AnswerCallbackQuery("", cancellationToken: ct); // уже ответили — просто покажем ошибку в сообщении
             await EditAsync(bot, chatId, msgId, $"Не удалось опубликовать: {r.Error}", null, ct);
             return;
         }
@@ -228,7 +255,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
     // ---------- helpers ----------
 
-    private static string StatusEmoji(string status) => status switch
+    private static string StatusLable(string status) => status switch
     {
         "Draft" => "[Черновик]",
         "Published" => "[Опубликовано]",

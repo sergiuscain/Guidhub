@@ -28,4 +28,5 @@ public interface IGuidhubApiClient
     Task<ApiResult<EventDto>> GetEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
     Task<ApiResult> PublishEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
     Task<ApiResult> DeleteEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
+    Task<ApiResult<CreateEventResponse>> CreateEventAsync(long telegramId, User? tgUser, CreateEventRequest request, CancellationToken ct);
 }
