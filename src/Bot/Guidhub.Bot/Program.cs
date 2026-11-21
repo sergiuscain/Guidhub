@@ -16,7 +16,7 @@ builder.Services
     .AddOptions<ApiOptions>().BindConfiguration(ApiOptions.SectionName).ValidateOnStart();
 builder.Services
     .AddOptions<AuthOptions>().BindConfiguration(AuthOptions.SectionName).ValidateOnStart();
-
+ 
 builder.Services.AddSingleton<ISessionStore, SessionStore>();
 builder.Services.AddSingleton<IUpdateRouter, UpdateRouter>();
 builder.Services.AddSingleton<IConversationStore, ConversationStore>();
@@ -33,6 +33,8 @@ builder.Services.AddSingleton<GeographyCallbackHandler>();
 builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<GeographyCallbackHandler>());
 builder.Services.AddSingleton<EventsCallbackHandler>();
 builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<EventsCallbackHandler>());
+builder.Services.AddSingleton<IConversationHandler, CreateEventConversation>();
+
 
 builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =>
 {

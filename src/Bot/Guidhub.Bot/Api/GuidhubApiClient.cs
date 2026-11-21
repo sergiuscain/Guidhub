@@ -368,6 +368,36 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
         long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
         => DeleteEmptyAsync($"/api/v1/tours/events/{eventId}", telegramId, tgUser, ct);
 
+    // ---------- tours: create ----------
+
+    public async Task<ApiResult<CreateEventResponse>> CreateEventAsync(
+        long telegramId, User? tgUser, CreateEventRequest request, CancellationToken ct)
+    {
+        var resp = await SendWithCookies(HttpMethod.Post, "/api/v1/tours/events", telegramId, ct,
+            content: JsonContent.Create(request, options: JsonOpts));
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult<CreateEventResponse>.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            resp = await SendWithCookies(HttpMethod.Post, "/api/v1/tours/events", telegramId, ct,
+                content: JsonContent.Create(request, options: JsonOpts));
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult<CreateEventResponse>.Fail(body ?? resp.ReasonPhrase ?? "CreateEvent failed", (int)resp.StatusCode);
+        }
+
+        var dto = await resp.Content.ReadFromJsonAsync<CreateEventResponse>(JsonOpts, ct);
+        return dto is null
+            ? ApiResult<CreateEventResponse>.Fail("Empty create response", 200)
+            : ApiResult<CreateEventResponse>.Ok(dto);
+    }
+
     // ---------- helpers ----------
 
     private async Task<ApiResult> PostEmptyAsync(
