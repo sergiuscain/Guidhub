@@ -10,7 +10,7 @@ public sealed record PublicEventDto(
     decimal Price,
     string Currency,
     string DeparturePoint,
-    int? DurationMinutes,
+    string DurationExcursion,
     string? CoverPhotoUrl,
     string Status,
     PaymentType PaymentType,

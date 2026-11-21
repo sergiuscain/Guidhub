@@ -28,7 +28,7 @@ public sealed class CreateEventHandler : IRequestHandler<CreateEventCommand, Gui
             Price = request.Price,
             Currency = "RUB", // Пока только RUB
             DeparturePoint = request.DeparturePoint,
-            DurationMinutes = request.DurationMinutes,
+            DurationExcursion = request.DurationExcursion,
             CoverPhotoUrl = request.CoverPhotoUrl,
             Status = EventStatus.Draft, // Всегда Draft при создании
             CreatedAt = DateTime.UtcNow,

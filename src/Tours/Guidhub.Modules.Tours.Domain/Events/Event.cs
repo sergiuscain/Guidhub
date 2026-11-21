@@ -15,7 +15,7 @@ public sealed class Event : Entity
     public decimal Price { get; set; }
     public string Currency { get; set; } = "RUB";
     public string DeparturePoint { get; set; } = default!;
-    public int? DurationMinutes { get; set; }
+    public string DurationExcursion { get; set; }
     public string? CoverPhotoUrl { get; set; }
 
     public EventStatus Status { get; set; } = EventStatus.Draft;

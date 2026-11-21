@@ -11,7 +11,7 @@ public sealed record CreateEventRequest(
     string Description,
     decimal Price,
     string DeparturePoint,
-    int? DurationMinutes,
+    string DurationExcursion,
     string? CoverPhotoUrl,
     PaymentType PaymentType,
     decimal? PrepaymentAmount
