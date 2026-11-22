@@ -1,0 +1,64 @@
+using System.Security.Claims;
+using Guidhub.Modules.Payments.Application.Payments.Commands.ConfirmPayment;
+using Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsPaid;
+using MediatR;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace Guidhub.Modules.Payments.Api;
+
+public static class PaymentsEndpoints
+{
+    public static IEndpointRouteBuilder MapPaymentsEndpoints(this IEndpointRouteBuilder app)
+    {
+        // Группа для клиентов
+        var clientGroup = app.MapGroup("/api/v1/payments")
+            .RequireAuthorization()
+            .WithTags("Payments (Client)");
+
+        clientGroup.MapPost("/{paymentId:guid}/mark-paid", async (
+            Guid paymentId,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var userId = GetUserId(principal);
+            await mediator.Send(new MarkPaymentAsPaidCommand(paymentId, userId), ct);
+            return Results.NoContent();
+        })
+        .WithSummary("Клиент: Я оплатил")
+        .WithDescription("Клиент подтверждает, что перевел деньги по реквизитам гида.");
+
+        // Группа для гидов
+        var guideGroup = app.MapGroup("/api/v1/payments")
+            .RequireAuthorization()
+            .WithTags("Payments (Guide)");
+
+        guideGroup.MapPost("/{paymentId:guid}/confirm", async (
+            Guid paymentId,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var guideId = GetUserId(principal);
+            await mediator.Send(new ConfirmPaymentCommand(paymentId, guideId), ct);
+            return Results.NoContent();
+        })
+        .WithSummary("Гид: Подтвердить получение денег")
+        .WithDescription("Гид подтверждает, что деньги действительно пришли. Статус платежа становится Confirmed.");
+
+        return app;
+    }
+
+    private static Guid GetUserId(ClaimsPrincipal principal)
+    {
+        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                     ?? principal.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+            throw new UnauthorizedAccessException("Invalid token.");
+
+        return userId;
+    }
+}

@@ -30,7 +30,7 @@ public static class PaymentsModule
 
     public static IEndpointRouteBuilder MapPaymentsModule(this IEndpointRouteBuilder app)
     {
-        // Эндпоинты добавим в 10.2
+        app.MapPaymentsEndpoints();
         return app;
     }
 }
