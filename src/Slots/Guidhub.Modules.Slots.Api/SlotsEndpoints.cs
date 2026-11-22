@@ -1,11 +1,13 @@
 using Guidhub.Modules.Slots.Application.Slots.Commands.CancelSlot;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
+using Guidhub.Modules.Slots.Application.Slots.Queries.GetMySlots;
 using Guidhub.Modules.Slots.Application.Slots.Queries.GetPublicSlots;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using System.Security.Claims;
+using System.Security.Principal;
 
 namespace Guidhub.Modules.Slots.Api;
 
@@ -40,6 +42,17 @@ public static class SlotsEndpoints
             var guideId = GetUserId(principal);
             await mediator.Send(new CancelSlotCommand(slotId, guideId), ct);
             return Results.NoContent();
+        });
+
+        group.MapGet("/events/My/{eventId:guid}", async (
+            Guid eventId,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var guidId = GetUserId(principal);
+            var result = await mediator.Send(new GetMySlotsQuery(eventId, guidId), ct);
+            return Results.Ok(result);
         });
 
         return app;
