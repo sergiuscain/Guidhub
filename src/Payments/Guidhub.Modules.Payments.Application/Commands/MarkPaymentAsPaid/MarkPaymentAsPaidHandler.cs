@@ -24,8 +24,8 @@ public sealed class MarkPaymentAsPaidHandler : IRequestHandler<MarkPaymentAsPaid
         if (payment.Status == PaymentStatus.Paid)
             return Unit.Value; // Уже оплачен
 
-        if (payment.Status != PaymentStatus.PendingPayment)
-            throw new InvalidOperationException("Only pending payments can be marked as paid.");
+        if (payment.Status != PaymentStatus.PendingPayment && payment.Status != PaymentStatus.Refunded)
+            throw new InvalidOperationException("Only pending or refunded payments can be marked as paid.");
 
         payment.Status = PaymentStatus.Paid;
         payment.ClientMarkedPaidAt = DateTime.UtcNow;
