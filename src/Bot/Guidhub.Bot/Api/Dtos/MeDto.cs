@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Guidhub.Bot.Dtos;
+namespace Guidhub.Bot.Api.Dtos;
 
 public sealed record MeDto(
     [property: JsonPropertyName("id")] Guid Id,

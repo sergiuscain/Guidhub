@@ -1,5 +1,4 @@
 using Guidhub.Bot.Api.Dtos;
-using Guidhub.Bot.Dtos;
 using Telegram.Bot.Types;
 
 namespace Guidhub.Bot.Api;

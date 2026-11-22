@@ -1,6 +1,5 @@
 using Guidhub.Bot.Api;
 using Guidhub.Bot.Api.Dtos;
-using Guidhub.Bot.Dtos;
 using Guidhub.Bot.Telegram.Callbacks;
 using Guidhub.Bot.Telegram.Conversations;
 using Guidhub.Bot.Telegram.Keyboards;

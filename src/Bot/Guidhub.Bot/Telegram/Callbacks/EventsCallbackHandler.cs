@@ -1,6 +1,6 @@
 using Guidhub.Bot.Api;
+using Guidhub.Bot.Api.Dtos;
 using Guidhub.Bot.Configuration;
-using Guidhub.Bot.Dtos;
 using Guidhub.Bot.Telegram.Conversations;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;

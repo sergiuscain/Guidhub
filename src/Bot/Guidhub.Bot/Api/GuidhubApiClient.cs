@@ -1,6 +1,5 @@
 using Guidhub.Bot.Api.Dtos;
 using Guidhub.Bot.Configuration;
-using Guidhub.Bot.Dtos;
 using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Http.Json;
