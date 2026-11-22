@@ -8,6 +8,8 @@ using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
 using Guidhub.Modules.Geography.Api;
 using Guidhub.Modules.Geography.Application;
 using Guidhub.Modules.Geography.Application.Queries.Countries;
+using Guidhub.Modules.Notifications.Api;
+using Guidhub.Modules.Notifications.Application;
 using Guidhub.Modules.Payments.Api;
 using Guidhub.Modules.Payments.Application;
 using Guidhub.Modules.Payments.Application.EventHandlers;
@@ -57,6 +59,7 @@ builder.Services.AddToursModule(builder.Configuration);
 builder.Services.AddSlotsModule(builder.Configuration);
 builder.Services.AddBookingsModule(builder.Configuration);
 builder.Services.AddPaymentsModule(builder.Configuration);
+builder.Services.AddNotificationsModule(builder.Configuration);
 
 builder.Services.AddMediatR(cfg =>
 {
@@ -68,6 +71,7 @@ builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(SlotsApplicationMarker).Assembly);
     cfg.RegisterServicesFromAssembly(typeof(BookingsApplicationMarker).Assembly);
     cfg.RegisterServicesFromAssembly(typeof(PaymentsApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(NotificationsApplicationMarker).Assembly);
 });
 
 // --- Настройка JWT Аутентификации ---
@@ -114,6 +118,7 @@ await app.Services.InitializeToursModuleAsync();
 await app.Services.InitializeSlotsModuleAsync();
 await app.Services.InitializeBookingsModuleAsync();
 await app.Services.InitializePaymentsModuleAsync();
+await app.Services.InitializeNotificationsModuleAsync();
 
 app.MapHealthChecks("/health");
 app.MapAccountsModule(app.Environment);
@@ -122,6 +127,7 @@ app.MapToursModule();
 app.MapSlotsModule();
 app.MapBookingsModule();
 app.MapPaymentsModule();
+app.MapNotificationsModule();
 
 if (app.Environment.IsDevelopment())
 {
