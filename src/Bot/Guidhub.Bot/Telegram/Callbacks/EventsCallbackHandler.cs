@@ -198,8 +198,9 @@ public sealed class EventsCallbackHandler : ICallbackHandler
         var buttons = new List<InlineKeyboardButton[]>();
         if (e.Status == "Draft")
             buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("📢 Опубликовать", $"event:publish:{e.Id}") });
-        buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("🗑 Удалить", $"event:delete:{e.Id}") });
-        buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("⬅️ К списку", "event:list") });
+            buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("📅 Слоты", $"slot:list:{e.Id}") });
+            buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("🗑 Удалить", $"event:delete:{e.Id}") });
+            buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("⬅️ К списку", "event:list") });
 
         await EditAsync(bot, chatId, msgId, text, new InlineKeyboardMarkup(buttons), ct);
     }

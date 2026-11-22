@@ -28,4 +28,7 @@ public interface IGuidhubApiClient
     Task<ApiResult> PublishEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
     Task<ApiResult> DeleteEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
     Task<ApiResult<CreateEventResponse>> CreateEventAsync(long telegramId, User? tgUser, CreateEventRequest request, CancellationToken ct);
+    Task<ApiResult<List<SlotDto>>> GetMyEventSlotsAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
+    Task<ApiResult<CreateSlotResponse>> CreateSlotAsync(long telegramId, User? tgUser, Guid eventId, CreateSlotRequest request, CancellationToken ct);
+    Task<ApiResult> CancelSlotAsync(long telegramId, User? tgUser, Guid slotId, CancellationToken ct);
 }

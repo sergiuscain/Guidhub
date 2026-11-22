@@ -52,25 +52,29 @@ public sealed class UpdateRouter : IUpdateRouter
                 case UpdateType.Message when update.Message is { Text: { } text } msg:
                     await HandleMessageAsync(bot, msg, text, ct);
                     break;
-                case UpdateType.CallbackQuery when update.CallbackQuery is { } cb:
-                    // Если есть активный FSM создания мероприятия и callback его — отдаём ему
-                    if (cb.From is not null
-                        && _conversations.TryGet(cb.From.Id, out var fsm)
-                        && fsm.ConversationId == CreateEventConversation.Id
-                        && cb.Data is not null
-                        && cb.Data.StartsWith(CreateEventConversation.CallbackPrefix + ":"))
-                    {
-                        var h = _conversationHandlers.FirstOrDefault(x => x.ConversationId == CreateEventConversation.Id);
-                        if (h is not null)
-                        {
-                            await h.HandleCallbackAsync(bot, cb, fsm, ct);
-                            await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct);
-                            return;
-                        }
-                    }
-                    await _callbacks.HandleAsync(bot, cb, ct);
-                    break;
 
+                case UpdateType.CallbackQuery when update.CallbackQuery is { } cb:
+                    {
+                        // Если у пользователя активен FSM и callback относится к этому FSM —
+                        // отдаём его HandleCallbackAsync. Иначе — в общий CallbackRouter.
+                        if (cb.From is not null
+                            && cb.Data is not null
+                            && _conversations.TryGet(cb.From.Id, out var fsm))
+                        {
+                            var handler = _conversationHandlers
+                                .FirstOrDefault(h => h.ConversationId == fsm.ConversationId);
+
+                            if (handler is not null && IsFsmCallback(cb.Data, fsm.ConversationId))
+                            {
+                                await handler.HandleCallbackAsync(bot, cb, fsm, ct);
+                                await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct);
+                                return;
+                            }
+                        }
+
+                        await _callbacks.HandleAsync(bot, cb, ct);
+                        break;
+                    }
             }
         }
         catch (Exception ex)
@@ -78,6 +82,18 @@ public sealed class UpdateRouter : IUpdateRouter
             _log.LogError(ex, "Unhandled error in UpdateRouter");
         }
     }
+
+    /// <summary>
+    /// Проверяет, относится ли callback к FSM с указанным ConversationId.
+    /// Каждый FSM имеет свой CallbackPrefix (cev:, csl:). "conversation:" (skip/cancel) — общий,
+    /// обрабатывается ConversationCallbackHandler, а не FSM.
+    /// </summary>
+    private static bool IsFsmCallback(string data, string conversationId) => conversationId switch
+    {
+        CreateEventConversation.Id => data.StartsWith(CreateEventConversation.CallbackPrefix + ":"),
+        CreateSlotConversation.Id => data.StartsWith(CreateSlotConversation.CallbackPrefix + ":"),
+        _ => false
+    };
 
     private async Task HandleMessageAsync(
         ITelegramBotClient bot, Message msg, string text, CancellationToken ct)

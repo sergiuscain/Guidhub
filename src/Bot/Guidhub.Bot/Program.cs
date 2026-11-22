@@ -34,6 +34,10 @@ builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<Geog
 builder.Services.AddSingleton<EventsCallbackHandler>();
 builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<EventsCallbackHandler>());
 builder.Services.AddSingleton<IConversationHandler, CreateEventConversation>();
+builder.Services.AddSingleton<CreateSlotConversation>();
+builder.Services.AddSingleton<IConversationHandler>(sp => sp.GetRequiredService<CreateSlotConversation>());
+builder.Services.AddSingleton<SlotsCallbackHandler>();
+builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<SlotsCallbackHandler>());
 
 
 builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =>

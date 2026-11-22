@@ -203,6 +203,12 @@ public sealed class CreateEventConversation : IConversationHandler
                 _store.Clear(cb.From.Id);
                 await EditAsync(bot, chatId, msgId, "Создание отменено.", null, ct);
                 return;
+            case "retry":
+                state.Data.Clear();
+                state.Step = StepTitle;
+                state.PromptMessageId = null;
+                await EditAsync(bot, chatId, msgId, "Повторный ввод. Введите название:", null, ct);
+                return;
         }
     }
 
@@ -320,7 +326,11 @@ public sealed class CreateEventConversation : IConversationHandler
         var text = BuildSummary(state);
         var kb = new InlineKeyboardMarkup(new[]
         {
-            new[] { InlineKeyboardButton.WithCallbackData("✅ Создать", "cev:confirm") },
+            new[]
+            {
+                InlineKeyboardButton.WithCallbackData("✅ Создать", "cev:confirm"),
+                InlineKeyboardButton.WithCallbackData("🔁 Повторить", "cev:retry")
+            },
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") }
         });
         await bot.SendMessage(chatId, text, parseMode: ParseMode.Html, replyMarkup: kb, cancellationToken: ct);

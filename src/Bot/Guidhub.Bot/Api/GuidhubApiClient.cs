@@ -440,4 +440,43 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
         }
         return ApiResult.Ok((int)resp.StatusCode);
     }
+
+    // ---------- slots ----------
+
+    public Task<ApiResult<List<SlotDto>>> GetMyEventSlotsAsync(
+        long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
+        => GetListAsync<SlotDto>($"/api/v1/slots/events/My/{eventId}", telegramId, tgUser, ct);
+
+    public async Task<ApiResult<CreateSlotResponse>> CreateSlotAsync(
+        long telegramId, User? tgUser, Guid eventId, CreateSlotRequest request, CancellationToken ct)
+    {
+        var path = $"/api/v1/slots/events/{eventId}";
+        var resp = await SendWithCookies(HttpMethod.Post, path, telegramId, ct,
+            content: JsonContent.Create(request, options: JsonOpts));
+
+        if (resp.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            var login = await EnsureAuthAsync(telegramId, tgUser, ct);
+            if (!login.IsSuccess)
+                return ApiResult<CreateSlotResponse>.Fail(login.Error ?? "Auth failed", login.StatusCode);
+
+            resp = await SendWithCookies(HttpMethod.Post, path, telegramId, ct,
+                content: JsonContent.Create(request, options: JsonOpts));
+        }
+
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await SafeRead(resp, ct);
+            return ApiResult<CreateSlotResponse>.Fail(body ?? resp.ReasonPhrase ?? "CreateSlot failed", (int)resp.StatusCode);
+        }
+
+        var dto = await resp.Content.ReadFromJsonAsync<CreateSlotResponse>(JsonOpts, ct);
+        return dto is null
+            ? ApiResult<CreateSlotResponse>.Fail("Empty create-slot response", 200)
+            : ApiResult<CreateSlotResponse>.Ok(dto);
+    }
+
+    public Task<ApiResult> CancelSlotAsync(
+        long telegramId, User? tgUser, Guid slotId, CancellationToken ct)
+        => PostEmptyAsync($"/api/v1/slots/{slotId}/cancel", telegramId, tgUser, ct);
 }
