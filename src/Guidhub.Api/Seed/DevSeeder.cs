@@ -28,8 +28,22 @@ public static class DevSeeder
             accountsDb.Users.Add(gid);
             accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 1, AssignedAt = DateTime.UtcNow }); // User
             accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 2, AssignedAt = DateTime.UtcNow }); // Guide
+            accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 3, AssignedAt = DateTime.UtcNow }); // Guide
+            accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 4, AssignedAt = DateTime.UtcNow }); // Guide
 
             var guide = Guide.Create(gid.Id, "СБП: +79990000001");
+            guide.UpdateBio("Профессиональный гид");
+            accountsDb.Guides.Add(guide);
+        }
+        var mod = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "mod");
+        if (mod == null)
+        {
+            mod = User.Create(9990004, null, "mod", "Модератор", "Модератор Модератор", "+79990000001");
+            accountsDb.Users.Add(mod);
+            accountsDb.UserRoles.Add(new UserRole { UserId = mod.Id, RoleId = 1, AssignedAt = DateTime.UtcNow }); // User
+            accountsDb.UserRoles.Add(new UserRole { UserId = mod.Id, RoleId = 3, AssignedAt = DateTime.UtcNow }); // Guide
+
+            var guide = Guide.Create(mod.Id, "СБП: +79990000001");
             guide.UpdateBio("Профессиональный гид");
             accountsDb.Guides.Add(guide);
         }

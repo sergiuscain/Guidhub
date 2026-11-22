@@ -3,6 +3,7 @@ using Guidhub.Modules.Accounts.Api;
 using Guidhub.Modules.Accounts.Application;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
 using Guidhub.Modules.Admin.Api;
+using Guidhub.Modules.Admin.Application;
 using Guidhub.Modules.Bookings.Api;
 using Guidhub.Modules.Bookings.Application;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
@@ -74,6 +75,7 @@ builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(BookingsApplicationMarker).Assembly);
     cfg.RegisterServicesFromAssembly(typeof(PaymentsApplicationMarker).Assembly);
     cfg.RegisterServicesFromAssembly(typeof(NotificationsApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(AdminApplicationMarker).Assembly);
 });
 
 // --- Настройка JWT Аутентификации ---

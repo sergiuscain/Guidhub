@@ -29,7 +29,7 @@ public static class AdminModule
 
     public static IEndpointRouteBuilder MapAdminModule(this IEndpointRouteBuilder app)
     {
-        // Эндпоинты добавим в 12.2
+        app.MapAdminEndpoints();
         return app;
     }
 }

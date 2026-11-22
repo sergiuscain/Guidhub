@@ -84,4 +84,21 @@ public sealed class User : AggregateRoot
         IsProfilePublic = isPublic;
         UpdatedAt = DateTime.UtcNow;
     }
+    public void Block(string reason, Guid adminId)
+    {
+        Status = UserStatus.Blocked;
+        BlockReason = reason;
+        BlockedAt = DateTime.UtcNow;
+        BlockedBy = adminId;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void Unblock()
+    {
+        Status = UserStatus.Active;
+        BlockReason = null;
+        BlockedAt = null;
+        BlockedBy = null;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }
