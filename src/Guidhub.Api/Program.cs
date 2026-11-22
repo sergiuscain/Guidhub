@@ -1,16 +1,22 @@
 using Guidhub.Api.Seed;
 using Guidhub.Modules.Accounts.Api;
+using Guidhub.Modules.Accounts.Application;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
 using Guidhub.Modules.Bookings.Api;
+using Guidhub.Modules.Bookings.Application;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
 using Guidhub.Modules.Geography.Api;
+using Guidhub.Modules.Geography.Application;
 using Guidhub.Modules.Geography.Application.Queries.Countries;
 using Guidhub.Modules.Payments.Api;
+using Guidhub.Modules.Payments.Application;
 using Guidhub.Modules.Payments.Application.EventHandlers;
+using Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsPaid;
 using Guidhub.Modules.Slots.Api;
 using Guidhub.Modules.Slots.Application;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 using Guidhub.Modules.Tours.Api;
+using Guidhub.Modules.Tours.Application;
 using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 using Guidhub.Shared.Events;
 using MediatR;
@@ -54,21 +60,14 @@ builder.Services.AddPaymentsModule(builder.Configuration);
 
 builder.Services.AddMediatR(cfg =>
 {
-    cfg.RegisterServicesFromAssembly(typeof(AccountsModule).Assembly); // Accounts.Api (где эндпоинты)
-    cfg.RegisterServicesFromAssembly(typeof(GeographyModule).Assembly); // Geography.Api
-    cfg.RegisterServicesFromAssembly(typeof(ToursModule).Assembly); // Tours.Api
-    cfg.RegisterServicesFromAssembly(typeof(SlotsModule).Assembly); // Slots.Api
-    cfg.RegisterServicesFromAssembly(typeof(BookingsModule).Assembly); // Bookings.Api
-
-    // И сборки Application, где лежат хендлеры
+    // Регистрируем сборки Application для каждого модуля.
+    // MediatR сам найдет там все команды, запросы и обработчики событий.
+    cfg.RegisterServicesFromAssembly(typeof(AccountsApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(GeographyApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(ToursApplicationMarker).Assembly);
     cfg.RegisterServicesFromAssembly(typeof(SlotsApplicationMarker).Assembly);
-    cfg.RegisterServicesFromAssembly(typeof(CreateSlotCommand).Assembly); // Slots.Application
-    cfg.RegisterServicesFromAssembly(typeof(CreateEventCommand).Assembly); // Tours.Application
-    cfg.RegisterServicesFromAssembly(typeof(ApproveBookingCommand).Assembly); // Bookings.Application
-    cfg.RegisterServicesFromAssembly(typeof(GetMyProfileQuery).Assembly); // Accounts.Application
-    cfg.RegisterServicesFromAssembly(typeof(GetCountriesQuery).Assembly); // Geography.Application
-
-    cfg.RegisterServicesFromAssembly(typeof(CreatePaymentOnBookingApprovedHandler).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(BookingsApplicationMarker).Assembly);
+    cfg.RegisterServicesFromAssembly(typeof(PaymentsApplicationMarker).Assembly);
 });
 
 // --- Настройка JWT Аутентификации ---
