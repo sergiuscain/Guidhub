@@ -1,10 +1,12 @@
-using System.Security.Claims;
 using Guidhub.Modules.Payments.Application.Payments.Commands.ConfirmPayment;
 using Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsPaid;
+using Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsRefunded;
+using Guidhub.Modules.Payments.Domain.Payments;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using System.Security.Claims;
 
 namespace Guidhub.Modules.Payments.Api;
 
@@ -29,6 +31,28 @@ public static class PaymentsEndpoints
         })
         .WithSummary("Клиент: Я оплатил")
         .WithDescription("Клиент подтверждает, что перевел деньги по реквизитам гида.");
+
+        clientGroup.MapPost("/{paymentId:guid}/mark-refunded", async (
+            Guid paymentId,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+                {
+                    var userId = GetUserId(principal);
+
+                    // Проверяем роль из токена
+                    var role = principal.FindFirst(ClaimTypes.Role)?.Value;
+
+                    // Определяем, кто ставит отметку: клиент, админ или модератор
+                    var markedBy = RefundedMarkedBy.Client;
+                    if (role == "Admin" || role == "Moderator")
+                        markedBy = RefundedMarkedBy.Admin; // Или Moderator, если добавишь отдельный enum
+
+                    await mediator.Send(new MarkPaymentAsRefundedCommand(paymentId, userId, markedBy), ct);
+                    return Results.NoContent();
+                })
+        .WithSummary("Отметить возврат средств")
+        .WithDescription("Клиент подтверждает, что получил возврат. Админ/Модератор могут сделать это принудительно при наличии доказательств (выписки из банка, скрины операций).");
 
         // Группа для гидов
         var guideGroup = app.MapGroup("/api/v1/payments")
