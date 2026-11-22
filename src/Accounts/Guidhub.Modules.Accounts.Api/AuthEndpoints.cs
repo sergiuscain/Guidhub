@@ -17,7 +17,10 @@ public static class AuthEndpoints
 {
     public static IEndpointRouteBuilder MapAccountsAuthEndpoints(this IEndpointRouteBuilder app, IWebHostEnvironment env)
     {
-        app.MapPost("/api/v1/auth/telegram", async (
+        var group = app.MapGroup("/api/v1/auth")
+            .WithTags("Auth");
+
+        group.MapPost("/telegram", async (
             TelegramAuthData data,
             IMediator mediator,
             HttpContext http,
@@ -35,9 +38,11 @@ public static class AuthEndpoints
             });
 
             return Results.Ok(new { result.UserId, result.Username, result.IsNewUser });
-        });
+        })
+        .WithSummary("Вход через Telegram")
+        .WithDescription("Принимает данные от Telegram Login Widget, проверяет хеш и выдает JWT куку.");
 
-        app.MapPost("/api/v1/auth/logout", (HttpContext http) =>
+        group.MapPost("/logout", (HttpContext http) =>
         {
             http.Response.Cookies.Delete("guidhub_auth", new CookieOptions
             {
@@ -47,8 +52,11 @@ public static class AuthEndpoints
                 Path = "/"
             });
             return Results.Ok();
-        });
-        app.MapPost("/api/v1/auth/telegram-bot", async (
+        })
+        .WithSummary("Выход")
+        .WithDescription("Удаляет JWT куку.");
+
+        group.MapPost("/telegram-bot", async (
             TelegramBotAuthRequest request,
             IMediator mediator,
             HttpContext http,
@@ -89,12 +97,13 @@ public static class AuthEndpoints
             });
 
             return Results.Ok(new { result.UserId, result.Username, result.IsNewUser });
-        });
+        })
+        .WithSummary("Вход через Telegram-бота (внутренний)")
+        .WithDescription("Для авторизации изнутри Telegram Mini App или бота. Требует X-Bot-Secret.");
 
-        // Добавляем DevLogin ТОЛЬКО в Development
         if (env.IsDevelopment())
         {
-            app.MapPost("/api/v1/auth/dev-login", async (
+            group.MapPost("/dev-login", async (
                 DevLoginCommand command,
                 IMediator mediator,
                 HttpContext http,
@@ -112,9 +121,10 @@ public static class AuthEndpoints
                 });
 
                 return Results.Ok(new { result.UserId, result.Username, result.IsNewUser });
-            });
+            })
+            .WithSummary("Dev-Login (Только для разработки)")
+            .WithDescription("Быстрый вход по username без пароля. Доступен только в Development.");
         }
-
 
         return app;
     }

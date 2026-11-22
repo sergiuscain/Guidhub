@@ -18,7 +18,6 @@ public static class GeographyEndpoints
     {
         MapPublicEndpoints(app);
         MapSecuredEndpoints(app);
-
         return app;
     }
 
@@ -31,25 +30,33 @@ public static class GeographyEndpoints
         {
             List<CountryDto> result = await mediator.Send(new GetCountriesQuery(), ct);
             return Results.Ok(result);
-        });
+        })
+        .WithSummary("Список стран")
+        .WithDescription("Возвращает все активные страны.");
 
         group.MapGet("/countries/{countryId:int}/regions", async (int countryId, IMediator mediator, CancellationToken ct) =>
         {
             List<RegionDto> result = await mediator.Send(new GetRegionsByCountryQuery(countryId), ct);
             return Results.Ok(result);
-        });
+        })
+        .WithSummary("Регионы страны")
+        .WithDescription("Возвращает активные регионы для указанной страны.");
 
         group.MapGet("/regions/{regionId:int}/cities", async (int regionId, IMediator mediator, CancellationToken ct) =>
         {
             List<CityDto> result = await mediator.Send(new GetCitiesByRegionQuery(regionId), ct);
             return Results.Ok(result);
-        });
+        })
+        .WithSummary("Города региона")
+        .WithDescription("Возвращает активные города для указанного региона.");
 
         group.MapGet("/cities/{cityId:int}/locations", async (int cityId, IMediator mediator, CancellationToken ct) =>
         {
             List<LocationDto> result = await mediator.Send(new GetLocationsByCityQuery(cityId), ct);
             return Results.Ok(result);
-        });
+        })
+        .WithSummary("Локации города")
+        .WithDescription("Возвращает активные локации (достопримечательности) для указанного города.");
     }
 
     private static void MapSecuredEndpoints(IEndpointRouteBuilder app)
@@ -59,11 +66,11 @@ public static class GeographyEndpoints
             .WithTags("Geography (Secured)");
 
         securedGroup.MapPost("/cities/{cityId:int}/locations", async (
-        int cityId,
-        CreateLocationRequest request,
-        ClaimsPrincipal principal,
-        IMediator mediator,
-        CancellationToken ct) =>
+            int cityId,
+            CreateLocationRequest request,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
         {
             string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                             ?? principal.FindFirst("sub")?.Value;
@@ -75,13 +82,15 @@ public static class GeographyEndpoints
             Guid locationId = await mediator.Send(command, ct);
 
             return Results.Ok(new { locationId });
-        });
+        })
+        .WithSummary("Создать локацию")
+        .WithDescription("Добавляет новую достопримечательность в указанный город. Только для авторизованных.");
 
         securedGroup.MapPost("/requests", async (
-        CreateChangeRequestDto request,
-        ClaimsPrincipal principal,
-        IMediator mediator,
-        CancellationToken ct) =>
+            CreateChangeRequestDto request,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
         {
             string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                             ?? principal.FindFirst("sub")?.Value;
@@ -93,6 +102,8 @@ public static class GeographyEndpoints
             Guid requestId = await mediator.Send(command, ct);
 
             return Results.Ok(new { requestId });
-        });
+        })
+        .WithSummary("Заявка на добавление в географию")
+        .WithDescription("Пользователь пишет текст (например, 'Пхукет, Таиланд'), если нужного места нет в списке. Админ рассмотрит заявку вручную.");
     }
 }

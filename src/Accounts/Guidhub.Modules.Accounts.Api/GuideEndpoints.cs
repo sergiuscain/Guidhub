@@ -17,20 +17,19 @@ public static class GuideEndpoints
 
         group.MapPost("/become", async (BecomeGuideDto dto, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            // Берем ID строго из токена (куки)
             string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                          ?? principal.FindFirst("sub")?.Value;
 
             if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
                 return Results.Unauthorized();
 
-            // Формируем команду. ID берем из токена, остальное из DTO.
             BecomeGuideCommand command = new BecomeGuideCommand(userId, dto.Bio ?? string.Empty, dto.PaymentDetails ?? string.Empty);
-
             await mediator.Send(command, ct);
 
             return Results.Ok(new { message = "You are now a guide!" });
-        });
+        })
+        .WithSummary("Стать гидом")
+        .WithDescription("Создает профиль гида и выдает соответствующую роль.");
 
         return app;
     }

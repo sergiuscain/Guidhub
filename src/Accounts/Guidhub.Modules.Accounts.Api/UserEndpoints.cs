@@ -24,35 +24,38 @@ public static class UserEndpoints
             Guid userId = GetUserId(principal);
             UserProfileDto result = await mediator.Send(new GetMyProfileQuery(userId), ct);
             return Results.Ok(result);
-        });
+        })
+        .WithSummary("Получить мой профиль")
+        .WithDescription("Возвращает данные текущего авторизованного пользователя.");
 
         group.MapPut("/me", async (UpdateMyProfileCommand command, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
             Guid userId = GetUserId(principal);
-            // Подменяем ID в команде на того, кто авторизован (защита от подмены)
             UpdateMyProfileCommand safeCommand = command with { UserId = userId };
-
             await mediator.Send(safeCommand, ct);
             return Results.NoContent();
-        });
+        })
+        .WithSummary("Обновить мой профиль")
+        .WithDescription("Обновляет ФИО, телефон, email, группу крови и настройки приватности.");
 
         group.MapDelete("/me", async (ClaimsPrincipal principal, IMediator mediator, HttpContext http, CancellationToken ct) =>
         {
             Guid userId = GetUserId(principal);
             await mediator.Send(new DeleteMyProfileCommand(userId), ct);
-
-            // Удаляем куку, чтобы пользователь сразу разлогинился
             http.Response.Cookies.Delete("guidhub_auth");
-
             return Results.NoContent();
-        });
+        })
+        .WithSummary("Удалить мой аккаунт")
+        .WithDescription("Мягкое удаление (Soft-delete). Пользователь разлогинивается. Физическое удаление произойдет через 30 дней.");
+
         group.MapPatch("/me/privacy", async (TogglePrivacyRequest request, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
             Guid userId = GetUserId(principal);
             await mediator.Send(new TogglePrivacyCommand(userId, request.IsPublic), ct);
             return Results.NoContent();
-        });
-
+        })
+        .WithSummary("Переключить приватность профиля")
+        .WithDescription("Скрывает или показывает профиль в публичном доступе.");
 
         RouteGroupBuilder childrenGroup = group.MapGroup("/me/children");
 
@@ -60,7 +63,9 @@ public static class UserEndpoints
         {
             Guid userId = GetUserId(principal);
             return Results.Ok(await mediator.Send(new GetMyChildrenQuery(userId), ct));
-        });
+        })
+        .WithSummary("Получить список моих детей")
+        .WithDescription("Возвращает сохраненных в профиле детей.");
 
         childrenGroup.MapPost("/", async (AddChildRequest request, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
@@ -68,14 +73,18 @@ public static class UserEndpoints
             AddChildCommand command = new AddChildCommand(userId, request.FullName, request.DateOfBirth);
             Guid childId = await mediator.Send(command, ct);
             return Results.Ok(new { childId });
-        });
+        })
+        .WithSummary("Добавить ребенка")
+        .WithDescription("Сохраняет данные ребенка в профиль для быстрого заполнения заявок.");
 
         childrenGroup.MapDelete("/{childId:guid}", async (Guid childId, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
             Guid userId = GetUserId(principal);
             await mediator.Send(new RemoveChildCommand(userId, childId), ct);
             return Results.NoContent();
-        });
+        })
+        .WithSummary("Удалить ребенка")
+        .WithDescription("Удаляет данные ребенка из профиля.");
 
         return app;
     }

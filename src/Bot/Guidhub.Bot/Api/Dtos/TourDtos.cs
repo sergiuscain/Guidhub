@@ -11,7 +11,7 @@ public sealed record GuideEventListItemDto(
     [property: JsonPropertyName("price")] decimal Price,
     [property: JsonPropertyName("status")] string Status);
 
-// Полная карточка мероприятия (GET /tours/events/My/{id}).
+// Полная карточка мероприятия (GET /tours/events/my/{id}).
 public sealed record EventDto(
     [property: JsonPropertyName("id")] Guid Id,
     [property: JsonPropertyName("guideId")] Guid GuideId,

@@ -10,7 +10,6 @@ public static class PublicEndpoints
 {
     public static IEndpointRouteBuilder MapPublicEndpoints(this IEndpointRouteBuilder app)
     {
-        // Группа без RequireAuthorization
         RouteGroupBuilder group = app.MapGroup("/api/v1/public")
             .WithTags("Public Profiles");
 
@@ -25,7 +24,9 @@ public static class PublicEndpoints
             {
                 return Results.NotFound(new { error = ex.Message });
             }
-        });
+        })
+        .WithSummary("Получить публичный профиль пользователя")
+        .WithDescription("Возвращает профиль по username, если он не скрыт настройками приватности.");
 
         return app;
     }

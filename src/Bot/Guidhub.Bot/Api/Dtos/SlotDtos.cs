@@ -5,7 +5,7 @@ namespace Guidhub.Bot.Api.Dtos;
 /// <summary>
 /// Слот мероприятия.
 /// Public (GET /slots/events/{eventId}) — только Active, без status/bookedCount.
-/// My (GET /slots/events/My/{eventId}) — все, со status и bookedCount.
+/// My (GET /slots/events/my/{eventId}) — все, со status и bookedCount.
 /// Бот использует My-версию для гида, public — для клиента (шаг 8).
 /// </summary>
 public sealed record SlotDto(

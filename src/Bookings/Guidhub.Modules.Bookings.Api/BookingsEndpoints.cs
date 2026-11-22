@@ -15,48 +15,55 @@ public static class BookingsEndpoints
 {
     public static IEndpointRouteBuilder MapBookingsEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/bookings")
+        var clientGroup = app.MapGroup("/api/v1/bookings")
             .RequireAuthorization()
             .WithTags("Bookings (Client)");
 
-        group.MapPost("/", async (
+        clientGroup.MapPost("/", async (
             CreateBookingRequest request,
             ClaimsPrincipal principal,
             IMediator mediator,
             CancellationToken ct) =>
         {
             var clientUserId = GetUserId(principal);
-
             var command = new CreateBookingCommand(
-                clientUserId,
-                request.SlotId,
-                request.EventId,
-                request.GuideId,
-                request.AdultsCount,
-                request.ChildrenCount,
-                request.Phone,
-                request.Comment,
-                request.Children
+                clientUserId, request.SlotId, request.EventId, request.GuideId,
+                request.AdultsCount, request.ChildrenCount, request.Phone,
+                request.Comment, request.Children
             );
-
             var bookingId = await mediator.Send(command, ct);
             return Results.Ok(new { bookingId });
-        });
+        })
+        .WithSummary("Подать заявку на участие")
+        .WithDescription("Создает заявку в статусе Requested. Гид должен будет ее подтвердить.");
 
-        // Группа для гида
+        clientGroup.MapPost("/{bookingId:guid}/cancel", async (
+            Guid bookingId,
+            CancelBookingRequest request,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            var userId = GetUserId(principal);
+            await mediator.Send(new CancelBookingCommand(bookingId, userId), ct);
+            return Results.NoContent();
+        })
+        .WithSummary("Отменить заявку")
+        .WithDescription("Клиент может отменить заявку до оплаты. Гид может отменить в любой момент.");
+
         var guideGroup = app.MapGroup("/api/v1/bookings")
             .RequireAuthorization()
             .WithTags("Bookings (Guide)");
 
-        // Список всех входящих заявок гида
         guideGroup.MapGet("/guide", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
             var guideId = GetUserId(principal);
             var result = await mediator.Send(new GetGuideBookingsQuery(guideId), ct);
             return Results.Ok(result);
-        });
+        })
+        .WithSummary("Список заявок гида")
+        .WithDescription("Все входящие заявки на мероприятия текущего гида.");
 
-        // Подтверждение
         guideGroup.MapPost("/{bookingId:guid}/approve", async (
             Guid bookingId,
             ClaimsPrincipal principal,
@@ -66,9 +73,10 @@ public static class BookingsEndpoints
             var guideId = GetUserId(principal);
             await mediator.Send(new ApproveBookingCommand(bookingId, guideId), ct);
             return Results.NoContent();
-        });
+        })
+        .WithSummary("Подтвердить заявку")
+        .WithDescription("Гид подтверждает заявку. Места в слоте уменьшаются. Создается запись о платеже.");
 
-        // Отказ
         guideGroup.MapPost("/{bookingId:guid}/reject", async (
             Guid bookingId,
             RejectBookingRequest request,
@@ -79,24 +87,9 @@ public static class BookingsEndpoints
             var guideId = GetUserId(principal);
             await mediator.Send(new RejectBookingCommand(bookingId, guideId, request.Reason), ct);
             return Results.NoContent();
-        });
-
-        group.MapPost("/{bookingId:guid}/cancel", async (
-            Guid bookingId,
-            CancelBookingRequest request,
-            ClaimsPrincipal principal,
-            IMediator mediator,
-            CancellationToken ct) =>
-        {
-            var userId = GetUserId(principal);
-
-            // Проверяем роль из токена, чтобы понять, действует ли он как гид
-            var role = principal.FindFirst(ClaimTypes.Role)?.Value;
-            var isGuide = role == "Guide" || role == "Admin"; // Упрощенно, но работает
-
-            await mediator.Send(new CancelBookingCommand(bookingId, userId), ct);
-            return Results.NoContent();
-        });
+        })
+        .WithSummary("Отклонить заявку")
+        .WithDescription("Гид отклоняет заявку с указанием причины.");
 
         return app;
     }
@@ -125,5 +118,4 @@ public sealed record CreateBookingRequest(
 );
 
 public sealed record RejectBookingRequest(string Reason);
-
-public sealed record CancelBookingRequest(string? Reason); // Причину пока не используем, но оставим на будущее
+public sealed record CancelBookingRequest(string? Reason);

@@ -332,12 +332,12 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
 
     public Task<ApiResult<List<GuideEventListItemDto>>> GetMyEventsAsync(
         long telegramId, User? tgUser, Guid guideId, CancellationToken ct)
-        => GetListAsync<GuideEventListItemDto>($"/api/v1/tours/AllEvents", telegramId, tgUser, ct);
+        => GetListAsync<GuideEventListItemDto>($"/api/v1/tours/events/my", telegramId, tgUser, ct);
 
     public async Task<ApiResult<EventDto>> GetEventAsync(
         long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
     {
-        var resp = await SendWithCookies(HttpMethod.Get, $"/api/v1/tours/events/My/{eventId}", telegramId, ct);
+        var resp = await SendWithCookies(HttpMethod.Get, $"/api/v1/tours/events/my/{eventId}", telegramId, ct);
 
         if (resp.StatusCode == HttpStatusCode.Unauthorized)
         {
@@ -445,7 +445,7 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
 
     public Task<ApiResult<List<SlotDto>>> GetMyEventSlotsAsync(
         long telegramId, User? tgUser, Guid eventId, CancellationToken ct)
-        => GetListAsync<SlotDto>($"/api/v1/slots/events/My/{eventId}", telegramId, tgUser, ct);
+        => GetListAsync<SlotDto>($"/api/v1/slots/events/my/{eventId}", telegramId, tgUser, ct);
 
     public async Task<ApiResult<CreateSlotResponse>> CreateSlotAsync(
         long telegramId, User? tgUser, Guid eventId, CreateSlotRequest request, CancellationToken ct)
