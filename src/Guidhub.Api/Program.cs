@@ -2,6 +2,7 @@ using Guidhub.Api.Seed;
 using Guidhub.Modules.Accounts.Api;
 using Guidhub.Modules.Accounts.Application;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
+using Guidhub.Modules.Admin.Api;
 using Guidhub.Modules.Bookings.Api;
 using Guidhub.Modules.Bookings.Application;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
@@ -60,6 +61,7 @@ builder.Services.AddSlotsModule(builder.Configuration);
 builder.Services.AddBookingsModule(builder.Configuration);
 builder.Services.AddPaymentsModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
+builder.Services.AddAdminModule(builder.Configuration);
 
 builder.Services.AddMediatR(cfg =>
 {
@@ -119,6 +121,7 @@ await app.Services.InitializeSlotsModuleAsync();
 await app.Services.InitializeBookingsModuleAsync();
 await app.Services.InitializePaymentsModuleAsync();
 await app.Services.InitializeNotificationsModuleAsync();
+await app.Services.InitializeAdminModuleAsync();
 
 app.MapHealthChecks("/health");
 app.MapAccountsModule(app.Environment);
@@ -128,6 +131,8 @@ app.MapSlotsModule();
 app.MapBookingsModule();
 app.MapPaymentsModule();
 app.MapNotificationsModule();
+app.MapAdminModule();
+
 
 if (app.Environment.IsDevelopment())
 {
