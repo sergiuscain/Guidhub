@@ -2,6 +2,8 @@ using Guidhub.Modules.Accounts.Application.Users.Commands.BlockUser;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetUserRoles;
 using Guidhub.Modules.Admin.Application.Common;
 using Guidhub.Modules.Admin.Domain.Audit;
+using Guidhub.Modules.Geography.Application.Commands.ReviewChangeRequest;
+using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -88,6 +90,45 @@ public static class AdminEndpoints
         })
         .WithSummary("Разблокировать пользователя");
 
+        group.MapGet("/geography-requests", async (IMediator mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new GetChangeRequestsQuery(), ct);
+            return Results.Ok(result);
+        })
+.WithSummary("Список заявок на географию")
+.WithDescription("Показывает все заявки от гидов на добавление стран/городов.");
+
+        // 2. Рассмотреть заявку (одобрить/отклонить)
+        group.MapPost("/geography-requests/{requestId:guid}/review", async (
+            Guid requestId,
+            ReviewRequestDto request,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            IAdminDbContext adminDb,
+            CancellationToken ct) =>
+        {
+            var adminId = GetUserId(principal);
+
+            await mediator.Send(new ReviewChangeRequestCommand(requestId, adminId, request.IsApproved, request.Comment), ct);
+
+            // Пишем аудит
+            adminDb.AuditLogs.Add(new AuditLog
+            {
+                Id = Guid.NewGuid(),
+                ActorUserId = adminId,
+                Action = request.IsApproved ? "ApproveGeographyRequest" : "RejectGeographyRequest",
+                EntityType = "GeographyChangeRequest",
+                EntityId = requestId,
+                Payload = System.Text.Json.JsonSerializer.Serialize(new { Comment = request.Comment }),
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+            await adminDb.SaveChangesAsync(ct);
+
+            return Results.NoContent();
+        })
+        .WithSummary("Рассмотреть заявку на географию");
+
         return app;
     }
 
@@ -99,3 +140,4 @@ public static class AdminEndpoints
 }
 
 public sealed record BlockUserRequest(string Reason);
+public sealed record ReviewRequestDto(bool IsApproved, string? Comment);
