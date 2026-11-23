@@ -1,3 +1,4 @@
+using Guidhub.Api.Jobs;
 using Guidhub.Api.Seed;
 using Guidhub.Modules.Accounts.Api;
 using Guidhub.Modules.Accounts.Application;
@@ -16,6 +17,8 @@ using Guidhub.Modules.Slots.Api;
 using Guidhub.Modules.Slots.Application;
 using Guidhub.Modules.Tours.Api;
 using Guidhub.Modules.Tours.Application;
+using Hangfire;
+using Hangfire.PostgreSql;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -57,6 +60,8 @@ builder.Services.AddBookingsModule(builder.Configuration);
 builder.Services.AddPaymentsModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
 builder.Services.AddAdminModule(builder.Configuration);
+
+builder.Services.AddScoped<DeleteExpiredUsersJob>();
 
 builder.Services.AddMediatR(cfg =>
 {
@@ -167,6 +172,16 @@ builder.Services.AddAuthorization(options =>
             !context.User.HasClaim(c => c.Type == "IsBlocked" && c.Value == "true"));
     });
 });
+
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(c => c.UseNpgsqlConnection(builder.Configuration.GetConnectionString("Admin"))));
+// Используем БД Admin для хранения задач Hangfire
+
+// Добавляем сам сервер Hangfire
+builder.Services.AddHangfireServer();
 // ------------------------------------
 
 WebApplication app = builder.Build();
@@ -190,6 +205,14 @@ app.MapPaymentsModule();
 app.MapNotificationsModule();
 app.MapAdminModule();
 
+// Включаем Dashboard (панель управления) Hangfire. 
+// TODO: В будущем закроем его авторизацией!
+app.UseHangfireDashboard();
+// Регистрируем задачу: запускать каждый день в 3 часа ночи
+RecurringJob.AddOrUpdate<DeleteExpiredUsersJob>(
+    "delete-expired-users",
+    job => job.ExecuteAsync(),
+    Cron.Daily(3));
 
 if (app.Environment.IsDevelopment())
 {
