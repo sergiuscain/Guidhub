@@ -104,6 +104,4 @@ public static class BookingsEndpoints
         return userId;
     }
 }
-
-public sealed record RejectBookingRequest(string Reason);
 public sealed record CancelBookingRequest(string? Reason);
