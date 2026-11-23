@@ -1,3 +1,4 @@
+using Guidhub.Modules.Accounts.Domain.Users;
 using Guidhub.Modules.Accounts.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,10 +15,10 @@ public class DeleteExpiredUsersJob
 
     public async Task ExecuteAsync()
     {
-        var cutoffDate = DateTime.UtcNow.AddDays(-30);
+        DateTime cutoffDate = DateTime.UtcNow.AddDays(-30);
 
         // Ищем всех, кто помечен на удаление более 30 дней назад
-        var expiredUsers = await _db.Users
+        List<User> expiredUsers = await _db.Users
             .Where(u => u.DeletedAt != null && u.DeletedAt <= cutoffDate)
             .ToListAsync();
 

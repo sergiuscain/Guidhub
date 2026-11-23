@@ -1,9 +1,7 @@
 using Guidhub.Modules.Accounts.Domain.Guides;
 using Guidhub.Modules.Accounts.Domain.Users;
 using Guidhub.Modules.Accounts.Infrastructure.Persistence;
-using Guidhub.Modules.Slots.Domain.Slots;
 using Guidhub.Modules.Slots.Infrastructure.Persistence;
-using Guidhub.Modules.Tours.Domain.Events;
 using Guidhub.Modules.Tours.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
