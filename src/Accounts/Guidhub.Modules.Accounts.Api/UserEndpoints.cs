@@ -21,7 +21,7 @@ public static class UserEndpoints
 
         group.MapGet("/me", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             UserProfileDto result = await mediator.Send(new GetMyProfileQuery(userId), ct);
             return Results.Ok(result);
         })
@@ -30,7 +30,7 @@ public static class UserEndpoints
 
         group.MapPut("/me", async (UpdateMyProfileCommand command, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             UpdateMyProfileCommand safeCommand = command with { UserId = userId };
             await mediator.Send(safeCommand, ct);
             return Results.NoContent();
@@ -40,7 +40,7 @@ public static class UserEndpoints
 
         group.MapDelete("/me", async (ClaimsPrincipal principal, IMediator mediator, HttpContext http, CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             await mediator.Send(new DeleteMyProfileCommand(userId), ct);
             http.Response.Cookies.Delete("guidhub_auth");
             return Results.NoContent();
@@ -50,7 +50,7 @@ public static class UserEndpoints
 
         group.MapPatch("/me/privacy", async (TogglePrivacyRequest request, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             await mediator.Send(new TogglePrivacyCommand(userId, request.IsPublic), ct);
             return Results.NoContent();
         })
@@ -61,7 +61,7 @@ public static class UserEndpoints
 
         childrenGroup.MapGet("/", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             return Results.Ok(await mediator.Send(new GetMyChildrenQuery(userId), ct));
         })
         .WithSummary("Получить список моих детей")
@@ -69,7 +69,7 @@ public static class UserEndpoints
 
         childrenGroup.MapPost("/", async (AddChildRequest request, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             AddChildCommand command = new AddChildCommand(userId, request.FullName, request.DateOfBirth);
             Guid childId = await mediator.Send(command, ct);
             return Results.Ok(new { childId });
@@ -79,7 +79,7 @@ public static class UserEndpoints
 
         childrenGroup.MapDelete("/{childId:guid}", async (Guid childId, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             await mediator.Send(new RemoveChildCommand(userId, childId), ct);
             return Results.NoContent();
         })
@@ -87,11 +87,5 @@ public static class UserEndpoints
         .WithDescription("Удаляет данные ребенка из профиля.");
 
         return app;
-    }
-
-    private static Guid GetUserId(ClaimsPrincipal principal)
-    {
-        string? sub = principal.FindFirst("sub")?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return Guid.Parse(sub!);
     }
 }
