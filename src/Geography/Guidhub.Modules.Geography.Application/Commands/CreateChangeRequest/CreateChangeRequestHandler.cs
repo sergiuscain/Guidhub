@@ -28,7 +28,7 @@ public sealed class CreateChangeRequestHandler : IRequestHandler<CreateChangeReq
 
         _db.GeographyChangeRequests.Add(changeRequest);
         await _db.SaveChangesAsync(ct);
-
+        // TODO : Publish event
         return changeRequest.Id;
     }
 }

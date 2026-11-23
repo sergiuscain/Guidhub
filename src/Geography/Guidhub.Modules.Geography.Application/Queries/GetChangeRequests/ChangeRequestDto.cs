@@ -6,5 +6,7 @@ public sealed record ChangeRequestDto(
     string RequestedText,
     string? Comment,
     string Status,
+    string? ModeratorComment,
+    DateTime? ReviewedAt,
     DateTime CreatedAt
 );

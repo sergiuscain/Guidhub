@@ -21,7 +21,7 @@ public sealed class ReviewChangeRequestHandler : IRequestHandler<ReviewChangeReq
         changeRequest.ReviewedByUserId = request.AdminId;
         changeRequest.ReviewedAt = DateTime.UtcNow;
         changeRequest.UpdatedAt = DateTime.UtcNow;
-
+        // TODO : Publish event
         await _db.SaveChangesAsync(ct);
         return Unit.Value;
     }

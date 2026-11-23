@@ -15,7 +15,14 @@ public sealed class GetChangeRequestsHandler : IRequestHandler<GetChangeRequests
             .AsNoTracking()
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new ChangeRequestDto(
-                r.Id, r.RequestedByUserId, r.RequestedText, r.Comment, r.Status.ToString(), r.CreatedAt))
+                r.Id,
+                r.RequestedByUserId,
+                r.RequestedText,
+                r.Comment,
+                r.Status.ToString(),
+                r.ModeratorComment,
+                r.ReviewedAt,
+                r.CreatedAt))
             .ToListAsync(ct);
     }
 }
