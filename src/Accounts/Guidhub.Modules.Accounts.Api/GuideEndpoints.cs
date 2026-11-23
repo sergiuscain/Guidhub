@@ -12,7 +12,7 @@ public static class GuideEndpoints
     public static IEndpointRouteBuilder MapGuideEndpoints(this IEndpointRouteBuilder app)
     {
         RouteGroupBuilder group = app.MapGroup("/api/v1/guides")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Guides");
 
         group.MapPost("/become", async (BecomeGuideDto dto, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>

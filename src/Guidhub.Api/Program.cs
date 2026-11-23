@@ -2,6 +2,7 @@ using Guidhub.Api.Seed;
 using Guidhub.Modules.Accounts.Api;
 using Guidhub.Modules.Accounts.Application;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
+using Guidhub.Modules.Accounts.Application.Users.Queries.GetUserStatus;
 using Guidhub.Modules.Admin.Api;
 using Guidhub.Modules.Admin.Application;
 using Guidhub.Modules.Bookings.Api;
@@ -97,7 +98,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
         };
 
-        // Говорим ASP.NET Core искать токен в куке guidhub_auth
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
@@ -107,11 +107,73 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     context.Token = context.Request.Cookies["guidhub_auth"];
                 }
                 return Task.CompletedTask;
+            },
+
+            OnTokenValidated = async context =>
+            {
+                var userIdStr = context.Principal?.FindFirst("sub")?.Value
+                             ?? context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+                {
+                    context.Fail("Invalid token payload.");
+                    return;
+                }
+
+                var mediator = context.HttpContext.RequestServices.GetRequiredService<IMediator>();
+
+                try
+                {
+                    var statusDto = await mediator.Send(new GetUserStatusQuery(userId));
+
+                    // Если пользователь заблокирован, мы НЕ рушим запрос, а просто 
+                    // добавляем клейм, по которому [Authorize] поймет, что доступ запрещен.
+                    if (statusDto.Status == "Blocked")
+                    {
+                        var identity = (System.Security.Claims.ClaimsIdentity)context.Principal.Identity;
+                        identity.AddClaim(new System.Security.Claims.Claim("IsBlocked", "true"));
+                        identity.AddClaim(new System.Security.Claims.Claim("BlockReason", statusDto.BlockReason ?? ""));
+                    }
+                }
+                catch (Exception)
+                {
+                    context.Fail("Failed to validate user status.");
+                }
+            },
+
+            OnForbidden = async context =>
+            {
+                // Проверяем, есть ли у пользователя клейм блокировки
+                var isBlocked = context.HttpContext.User.HasClaim(c => c.Type == "IsBlocked" && c.Value == "true");
+
+                if (isBlocked)
+                {
+                    var reason = context.HttpContext.User.FindFirst("BlockReason")?.Value ?? "Нарушение правил сервиса";
+
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    context.Response.ContentType = "application/json";
+
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        error = "blocked",
+                        message = "Ваш аккаунт заблокирован.",
+                        reason = reason
+                    });
+                }
             }
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("NotBlocked", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        // Требуем, чтобы клейма IsBlocked НЕ БЫЛО (или оно было false)
+        policy.RequireAssertion(context =>
+            !context.User.HasClaim(c => c.Type == "IsBlocked" && c.Value == "true"));
+    });
+});
 // ------------------------------------
 
 WebApplication app = builder.Build();

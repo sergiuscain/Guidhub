@@ -16,7 +16,7 @@ public static class BookingsEndpoints
     public static IEndpointRouteBuilder MapBookingsEndpoints(this IEndpointRouteBuilder app)
     {
         var clientGroup = app.MapGroup("/api/v1/bookings")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Bookings (Client)");
 
         clientGroup.MapPost("/", async (
@@ -52,7 +52,7 @@ public static class BookingsEndpoints
         .WithDescription("Клиент может отменить заявку до оплаты. Гид может отменить в любой момент.");
 
         var guideGroup = app.MapGroup("/api/v1/bookings")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Bookings (Guide)");
 
         guideGroup.MapGet("/guide", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>

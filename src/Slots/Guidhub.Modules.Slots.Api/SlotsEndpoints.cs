@@ -36,7 +36,7 @@ public static class SlotsEndpoints
     private static void MapSecuredEndpoints(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/slots")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Slots (Guide)");
 
         group.MapGet("/events/my/{eventId:guid}", async (

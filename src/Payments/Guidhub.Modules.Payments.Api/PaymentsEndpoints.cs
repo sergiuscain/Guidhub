@@ -16,7 +16,7 @@ public static class PaymentsEndpoints
     {
         // Группа для клиентов
         var clientGroup = app.MapGroup("/api/v1/payments")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Payments (Client)");
 
         clientGroup.MapPost("/{paymentId:guid}/mark-paid", async (
@@ -56,7 +56,7 @@ public static class PaymentsEndpoints
 
         // Группа для гидов
         var guideGroup = app.MapGroup("/api/v1/payments")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Payments (Guide)");
 
         guideGroup.MapPost("/{paymentId:guid}/confirm", async (

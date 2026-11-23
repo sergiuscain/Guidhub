@@ -16,7 +16,7 @@ public static class UserEndpoints
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder app)
     {
         RouteGroupBuilder group = app.MapGroup("/api/v1/users")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Users");
 
         group.MapGet("/me", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>

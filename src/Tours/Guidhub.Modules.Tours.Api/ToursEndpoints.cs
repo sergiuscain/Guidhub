@@ -55,7 +55,7 @@ public static class ToursEndpoints
     private static void MapSecuredEndpoints(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/tours")
-            .RequireAuthorization()
+            .RequireAuthorization("NotBlocked")
             .WithTags("Tours (Guide)");
 
         group.MapGet("/events/my", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
