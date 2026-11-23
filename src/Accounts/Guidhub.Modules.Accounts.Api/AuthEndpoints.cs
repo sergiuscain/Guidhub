@@ -1,4 +1,3 @@
-using Guidhub.Modules.Accounts.Api.Dto;
 using Guidhub.Modules.Accounts.Application.Authentication;
 using Guidhub.Modules.Accounts.Application.Authentication.Command.AuthenticateWithTelegram;
 using Guidhub.Modules.Accounts.Application.Authentication.Command.DevLogin;

@@ -1,4 +1,4 @@
-namespace Guidhub.Modules.Accounts.Api.Dto;
+namespace Guidhub.Modules.Accounts.Application.Authentication.Command.TelegramBotLogin;
 
 public sealed record TelegramBotAuthRequest(
     long TelegramId,
