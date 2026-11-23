@@ -1,4 +1,5 @@
 using Guidhub.Modules.Accounts.Application.Guides.Commands.BecomeGuide;
+using Guidhub.Modules.Accounts.Application.Guides.Queries.GetMyGuideProfile;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -26,6 +27,23 @@ public static class GuideEndpoints
         })
         .WithSummary("Стать гидом")
         .WithDescription("Создает профиль гида и выдает соответствующую роль.");
+
+        group.MapGet("/me", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            Guid userId = principal.GetUserId();
+
+            try
+            {
+                MyGuideProfileDto result = await mediator.Send(new GetMyGuideProfileQuery(userId), ct);
+                return Results.Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { error = ex.Message });
+            }
+        })
+        .WithSummary("Получить мой профиль гида")
+        .WithDescription("Возвращает профиль текущего авторизованного гида (Bio, реквизиты, тариф, статус). 404, если у пользователя нет записи гида.");
 
         return app;
     }
