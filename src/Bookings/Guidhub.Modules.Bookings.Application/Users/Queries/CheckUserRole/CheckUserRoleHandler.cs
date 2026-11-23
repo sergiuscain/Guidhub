@@ -3,7 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Guidhub.Modules.Accounts.Application.Users.Queries.CheckUserRole;
-
+// TODO: перенести этот метод в Account модуль, а в этом модуле запрашивать роль через MediatR
 public sealed class CheckUserRoleHandler : IRequestHandler<CheckUserRoleQuery, bool>
 {
     private readonly IAccountsDbContext _db;
