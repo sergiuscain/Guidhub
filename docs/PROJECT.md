@@ -1,6 +1,6 @@
 # Guidhub — Project Context
 
-> Компактный контекст для нейросетей и нового чата. Живой статус задач — в `docs/todo.md`.
+> Компактный контекст для нейросетей и нового чата.
 
 ## Что это
 Платформа для гидов и клиентов: гид создаёт мероприятия и слоты, клиент записывается, оплата учитывается вручную (без платёжной интеграции). Вход только через Telegram. MVP на русском рынке.
@@ -43,23 +43,3 @@
 4. **`Locations` soft-delete** через `IsActive`, частичный уникальный индекс (`CityId`, `NormalizedName`) `WHERE IsActive = true`.
 5. **Заглушки под backlog уже в модели:** `Users.CoinBalance`, `Guides.SubscriptionTier` — чтобы не делать миграции позже.
 6. **Тесты не пишем до конца MVP** — сначала зелёный `dotnet build` после каждого шага.
-
-## Правила работы
-- **Один шаг = один коммит.** После шага `dotnet build` зелёный.
-- **Не перескакивать.** Не делать два шага за раз. Если шаг большой — он разбит на подшаги.
-- **Если контекст потерян** — начинать с первого незакрытого шага в `docs/todo.md`.
-- **`appsettings.Development.json`** должен содержать настоящий `BotToken` от BotFather, иначе Telegram-авторизация вернёт False.
-
-## Текущий фокус (на момент написания)
-**Закрываем хвост Этапа 5 (Accounts):**
-1. **5.1. DELETE `/api/v1/users/me`** — soft-delete (`DeletedAt`, `Status = PendingDeletion`, `DeletionInitiator = Self`). Публичные страницы скрываются, вход блокируется.
-2. **5.1. Валидация профиля** — FluentValidation для `PUT /users/me`.
-
-**После этого — Этап 6.1 (Geography):** `Country`, `City`, `Location`, `CityChangeRequest` в `Geography.Domain` по `docs/schema.dbml` + `GeographyDbContext` + seed (Россия, Турция, Египет + города) + `GeographyModule` + `Program.cs`.
-
-**Отложено (не сейчас):** дети в профиле (5.2), публичные профили (5.4). Вернуться после Geography.
-
-## Ссылки
-- **Живой статус задач:** `docs/todo.md` (Markdown Kanban).
-- **Схема данных (план):** `docs/schema.dbml` (DBML, открывается через DBML Previewer).
-- **ADR:** `docs/adr/`.
