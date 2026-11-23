@@ -39,7 +39,8 @@ public sealed class MarkPaymentAsRefundedHandler : IRequestHandler<MarkPaymentAs
 
         await _db.SaveChangesAsync(ct);
 
-        // TODO: Публикация PaymentRefundedEvent
+        // TODO: Публикация PaymentRefundedEvent,
+        // Сообщить пользователю о возврате платежа
 
         return Unit.Value;
     }

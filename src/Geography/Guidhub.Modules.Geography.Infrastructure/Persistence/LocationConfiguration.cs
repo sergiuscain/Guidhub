@@ -25,7 +25,7 @@ public sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
         builder.HasIndex(x => new { x.CityId, x.NormalizedName })
             .IsUnique()
             .HasFilter("\"IsActive\" = true");
-        // TODO в проде удалить seed
+        // TODO: в проде удалить seed
         // SEED ДАННЫЕ (Локации для тестов)
         builder.HasData(
             // —— Симферополь (CityId=1) ——

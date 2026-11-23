@@ -34,6 +34,8 @@ public sealed class MarkPaymentAsPaidHandler : IRequestHandler<MarkPaymentAsPaid
         await _db.SaveChangesAsync(ct);
 
         // TODO: Публикация события PaymentMarkedPaid (для уведомлений гиду)
+        // Сообщить гиду, что платеж был помечен как оплаченный клиентом
+        // И ожидает подтверждения получения платежа от гида.
 
         return Unit.Value;
     }

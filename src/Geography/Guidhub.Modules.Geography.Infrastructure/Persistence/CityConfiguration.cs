@@ -14,7 +14,7 @@ public sealed class CityConfiguration : IEntityTypeConfiguration<City>
         builder.Property(x => x.NormalizedName).HasMaxLength(128).IsRequired();
 
         builder.HasIndex(x => new { x.RegionId, x.NormalizedName }).IsUnique();
-        // TODO в проде удалить seed
+        // TODO: в проде удалить seed
         // SEED ДАННЫЕ (Города)
         builder.HasData(
             // —— Россия: Крым (RegionId=1) ——

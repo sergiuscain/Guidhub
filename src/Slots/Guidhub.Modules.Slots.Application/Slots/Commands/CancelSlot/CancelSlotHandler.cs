@@ -25,6 +25,8 @@ public sealed class CancelSlotHandler : IRequestHandler<CancelSlotCommand, Unit>
         slot.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
+        // TODO: Уведомить пользователя о том, что слот был отменен, отменить все бронирования (статус поменять на Cancelled),
+        // сообщить пользователю, что гид должен вернуть деньги в ближайшее время и просьба обратиться к гиду и т.д.
         return Unit.Value;
     }
 }

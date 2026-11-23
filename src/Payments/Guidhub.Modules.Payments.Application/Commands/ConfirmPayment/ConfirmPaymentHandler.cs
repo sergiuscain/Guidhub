@@ -16,8 +16,8 @@ public sealed class ConfirmPaymentHandler : IRequestHandler<ConfirmPaymentComman
 
     public async Task<Unit> Handle(ConfirmPaymentCommand request, CancellationToken ct)
     {
-        var payment = await _db.Payments.FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);   
-        /* TODO добавить проверку request.GuideId 
+        var payment = await _db.Payments.FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);
+        /* TODO: добавить проверку request.GuideId 
            В идеале нужно проверить, что request.GuideId — это действительно тот гид,
            к которому относится BookingId. 
            Для этого нужен MediatR-запрос в Bookings. Добавим это чуть позже (в задачу на безопасность), чтобы сейчас не тормозить.
@@ -40,6 +40,7 @@ public sealed class ConfirmPaymentHandler : IRequestHandler<ConfirmPaymentComman
         await _db.SaveChangesAsync(ct);
 
         // TODO: Публикация PaymentConfirmedEvent (для уведомлений)
+        // Сообщить клиенту, что платеж подтвержден, и что гид подтвердил его.
 
         return Unit.Value;
     }

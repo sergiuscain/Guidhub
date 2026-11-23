@@ -53,8 +53,7 @@ public sealed class ApproveBookingHandler : IRequestHandler<ApproveBookingComman
             booking.ChildrenCount,
             booking.AmountToPay
         ), ct);
-        Console.WriteLine("[DEBUG] Publish method completed.");
-
+        // TODO: Отправка уведомления клиенту о том, что его бронирование было одобрено. (Событие опубликовано, сделать обработку события)
         return Unit.Value;
     }
 }

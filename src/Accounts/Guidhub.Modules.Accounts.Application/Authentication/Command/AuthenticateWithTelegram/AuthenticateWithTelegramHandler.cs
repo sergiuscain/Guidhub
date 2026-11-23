@@ -55,7 +55,7 @@ public sealed class AuthenticateWithTelegramHandler
             .Where(ur => ur.UserId == user.Id)
             .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
             .ToList();
-
+        // TODO : Publish event
         string token = _tokens.CreateToken(user, roles);
         return new AuthenticateWithTelegramResult(token, user.Id, user.Username, isNew);
     }

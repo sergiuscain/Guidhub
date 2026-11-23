@@ -29,7 +29,7 @@ public static class NotificationsModule
 
     public static IEndpointRouteBuilder MapNotificationsModule(this IEndpointRouteBuilder app)
     {
-        // TODO Эндпоинтов для просмотра пока не делаем, но задел есть.
+        // TODO: Эндпоинтов для просмотра пока не делаем, но задел есть.
         return app;
     }
 }

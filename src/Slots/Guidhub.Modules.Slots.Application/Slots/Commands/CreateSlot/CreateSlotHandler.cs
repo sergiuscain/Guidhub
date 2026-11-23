@@ -42,6 +42,8 @@ public sealed class CreateSlotHandler : IRequestHandler<CreateSlotCommand, Guid>
 
         _db.Slots.Add(slot);
         await _db.SaveChangesAsync(ct);
+
+        // TODO: Проверить, что EventId принадлежит гиду. (см. комментарий выше)
         return slot.Id;
     }
 }

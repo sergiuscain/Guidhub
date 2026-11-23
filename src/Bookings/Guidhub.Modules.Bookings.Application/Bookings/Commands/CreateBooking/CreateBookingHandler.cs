@@ -84,7 +84,7 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
 
         _db.Bookings.Add(booking);
         await _db.SaveChangesAsync(ct);
-
+        // TODO: Отправка уведомлений о новой брони (например, на почту гида и клиента)
         return booking.Id;
     }
 }

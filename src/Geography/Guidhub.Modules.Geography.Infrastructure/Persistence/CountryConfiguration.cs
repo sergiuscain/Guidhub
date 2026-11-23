@@ -13,7 +13,7 @@ public sealed class CountryConfiguration : IEntityTypeConfiguration<Country>
         builder.Property(x => x.Name).HasMaxLength(128).IsRequired();
         builder.Property(x => x.Code).HasMaxLength(2).IsRequired();
         builder.HasIndex(x => x.Code).IsUnique();
-        // TODO в проде удалить seed
+        // TODO: в проде удалить seed
         // SEED ДАННЫЕ (Страны)
         // Самые популярные направления для российских туристов (по данным АТОР за 9 мес. 2026)
         builder.HasData(

@@ -32,7 +32,8 @@ public sealed class RejectBookingHandler : IRequestHandler<RejectBookingCommand,
 
         await _db.SaveChangesAsync(ct);
 
-        // TODO: Публикация события BookingRejected (в шаге 9.5)
+        // TODO: Публикация события BookingRejected
+        // TODO: Отправка уведомления пользователю о том, что его бронирование было отклонено
         return Unit.Value;
     }
 }

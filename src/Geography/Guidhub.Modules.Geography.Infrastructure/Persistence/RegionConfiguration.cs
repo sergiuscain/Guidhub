@@ -14,7 +14,7 @@ public sealed class RegionConfiguration : IEntityTypeConfiguration<Region>
         builder.Property(x => x.NormalizedName).HasMaxLength(128).IsRequired();
 
         builder.HasIndex(x => new { x.CountryId, x.NormalizedName }).IsUnique();
-        // TODO в проде удалить seed
+        // TODO: в проде удалить seed
         // SEED ДАННЫЕ (Регионы)
         builder.HasData(
             // —— Россия: популярные туристические регионы ——

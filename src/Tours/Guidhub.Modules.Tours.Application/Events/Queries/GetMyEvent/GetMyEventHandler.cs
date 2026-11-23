@@ -16,6 +16,6 @@ public sealed class GetMyEventHandler : IRequestHandler<GetMyEventQuery, Event>
     }
     public async Task<Event> Handle(GetMyEventQuery request, CancellationToken cancellationToken)
     {
-        return await _db.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == request.EventId, cancellationToken); //TODO добавить проверку на GuideId == User.Id. И переписать везде, под эту правку
+        return await _db.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == request.EventId, cancellationToken); //TODO: добавить проверку на GuideId == User.Id. И переписать везде, под эту правку
     }
 }
