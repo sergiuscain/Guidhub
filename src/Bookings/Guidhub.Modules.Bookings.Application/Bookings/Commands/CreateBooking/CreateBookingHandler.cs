@@ -24,17 +24,17 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
         if (request.AdultsCount <= 0)
             throw new InvalidOperationException("At least one adult is required.");
 
-        var totalSeatsRequested = request.AdultsCount + request.ChildrenCount;
-        var isAvailable = await _mediator.Send(new CheckSlotAvailabilityQuery(request.SlotId, totalSeatsRequested), ct);
+        int totalSeatsRequested = request.AdultsCount + request.ChildrenCount;
+        bool isAvailable = await _mediator.Send(new CheckSlotAvailabilityQuery(request.SlotId, totalSeatsRequested), ct);
 
         if (!isAvailable)
             throw new InvalidOperationException("Not enough seats available or slot is inactive/past.");
 
         // Получаем цену и инфу об оплате
-        var eventPrice = await _mediator.Send(new GetEventPriceQuery(request.EventId), ct);
-        var paymentInfo = await _mediator.Send(new GetEventPaymentInfoQuery(request.EventId), ct);
+        decimal eventPrice = await _mediator.Send(new GetEventPriceQuery(request.EventId), ct);
+        EventPaymentInfoDto paymentInfo = await _mediator.Send(new GetEventPaymentInfoQuery(request.EventId), ct);
 
-        var totalPrice = eventPrice * (request.AdultsCount + request.ChildrenCount);
+        decimal totalPrice = eventPrice * (request.AdultsCount + request.ChildrenCount);
 
         // Вычисляем сумму к оплате сейчас
         decimal amountToPay = 0;
@@ -49,7 +49,7 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
         }
         // Если PaidLocally, то amountToPay остается 0
 
-        var booking = new Booking
+        Booking booking = new Booking
         {
             Id = Guid.NewGuid(),
             SlotId = request.SlotId,
@@ -68,7 +68,7 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
             UpdatedAt = DateTime.UtcNow
         };
 
-        foreach (var child in request.Children)
+        foreach (ChildDto child in request.Children)
         {
             booking.Children.Add(new BookingChild
             {

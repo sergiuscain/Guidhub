@@ -14,10 +14,18 @@ public sealed class SessionStore : ISessionStore
 {
     private readonly ConcurrentDictionary<long, CookieContainer> _cookies = new();
 
-    public CookieContainer GetOrCreate(long telegramId) =>
-        _cookies.GetOrAdd(telegramId, _ => new CookieContainer());
+    public CookieContainer GetOrCreate(long telegramId)
+    {
+        return _cookies.GetOrAdd(telegramId, _ => new CookieContainer());
+    }
 
-    public void Clear(long telegramId) => _cookies.TryRemove(telegramId, out _);
+    public void Clear(long telegramId)
+    {
+        _cookies.TryRemove(telegramId, out _);
+    }
 
-    public bool Has(long telegramId) => _cookies.ContainsKey(telegramId);
+    public bool Has(long telegramId)
+    {
+        return _cookies.ContainsKey(telegramId);
+    }
 }

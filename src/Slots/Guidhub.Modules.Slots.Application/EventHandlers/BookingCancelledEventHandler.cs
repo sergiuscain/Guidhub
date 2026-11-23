@@ -22,7 +22,7 @@ public sealed class BookingCancelledEventHandler : INotificationHandler<BookingC
 
         Console.WriteLine($"[EVENT] BookingCancelled received: BookingId={notification.BookingId}, SlotId={notification.SlotId}");
 
-        var slot = await _db.Slots.FirstOrDefaultAsync(s => s.Id == notification.SlotId, ct);
+        Slot? slot = await _db.Slots.FirstOrDefaultAsync(s => s.Id == notification.SlotId, ct);
         if (slot == null) return;
 
         // Вычитаем точное количество людей

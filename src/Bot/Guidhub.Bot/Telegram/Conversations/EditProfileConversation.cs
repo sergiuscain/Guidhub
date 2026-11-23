@@ -23,25 +23,29 @@ public sealed class EditProfileConversation : IConversationHandler
         _store = store;
     }
 
-    public bool CanSkip(ConversationState state) =>
-        state.Step is StepLastName or StepPhone;
+    public bool CanSkip(ConversationState state)
+    {
+        return state.Step is StepLastName or StepPhone;
+    }
 
     public Task HandleSkipAsync(
         ITelegramBotClient bot, Message? editFrom, long chatId, long telegramId,
         ConversationState state, CancellationToken ct)
-        => ApplyValueAsync(bot, chatId, telegramId, state, value: null, ct);
+    {
+        return ApplyValueAsync(bot, chatId, telegramId, state, value: null, ct);
+    }
 
     public async Task HandleStepAsync(
         ITelegramBotClient bot, Message msg, ConversationState state, CancellationToken ct)
     {
-        var tgUser = msg.From;
+        User? tgUser = msg.From;
         if (tgUser is null) return;
 
         // Убираем inline-клавиатуру у prompt'а (если он был)
         await TryRemovePromptMarkupAsync(bot, msg.Chat.Id, state, ct);
 
-        var text = msg.Text?.Trim() ?? string.Empty;
-        var value = text == "/skip" ? null : text;
+        string text = msg.Text?.Trim() ?? string.Empty;
+        string? value = text == "/skip" ? null : text;
 
         if (state.Step == StepFirstName && value is null)
         {
@@ -56,7 +60,7 @@ public sealed class EditProfileConversation : IConversationHandler
         ITelegramBotClient bot, long chatId, long telegramId,
         ConversationState state, string? value, CancellationToken ct)
     {
-        var field = state.Step switch
+        string? field = state.Step switch
         {
             StepFirstName => StepFirstName,
             StepLastName => StepLastName,
@@ -77,7 +81,7 @@ public sealed class EditProfileConversation : IConversationHandler
             return;
         }
 
-        var me = await _api.GetMeAsync(telegramId, null, ct);
+        ApiResult<MeDto> me = await _api.GetMeAsync(telegramId, null, ct);
         if (!me.IsSuccess || me.Value is null)
         {
             _store.Clear(telegramId);
@@ -85,8 +89,8 @@ public sealed class EditProfileConversation : IConversationHandler
             return;
         }
 
-        var cur = me.Value;
-        var req = new UpdateMyProfileRequest(
+        MeDto cur = me.Value;
+        UpdateMyProfileRequest req = new UpdateMyProfileRequest(
             UserId: cur.Id,
             FirstName: field == StepFirstName && value is not null ? value : cur.FirstName,
             LastName: field == StepLastName ? value : cur.LastName,
@@ -97,7 +101,7 @@ public sealed class EditProfileConversation : IConversationHandler
             BloodType: cur.BloodType,
             IsProfilePublic: cur.IsProfilePublic);
 
-        var upd = await _api.UpdateMeAsync(telegramId, null, req, ct);
+        ApiResult<MeDto> upd = await _api.UpdateMeAsync(telegramId, null, req, ct);
         _store.Clear(telegramId);
 
         if (!upd.IsSuccess)

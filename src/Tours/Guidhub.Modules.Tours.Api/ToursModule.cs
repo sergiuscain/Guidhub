@@ -1,5 +1,4 @@
 using Guidhub.Modules.Tours.Application.Common;
-using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 using Guidhub.Modules.Tours.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;

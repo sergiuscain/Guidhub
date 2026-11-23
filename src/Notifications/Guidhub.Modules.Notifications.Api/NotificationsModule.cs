@@ -21,8 +21,8 @@ public static class NotificationsModule
 
     public static async Task InitializeNotificationsModuleAsync(this IServiceProvider services)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+        using IServiceScope scope = services.CreateScope();
+        NotificationsDbContext db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
         await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }

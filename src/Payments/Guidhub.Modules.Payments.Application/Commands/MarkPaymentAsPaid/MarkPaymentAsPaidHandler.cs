@@ -16,7 +16,7 @@ public sealed class MarkPaymentAsPaidHandler : IRequestHandler<MarkPaymentAsPaid
 
     public async Task<Unit> Handle(MarkPaymentAsPaidCommand request, CancellationToken ct)
     {
-        var payment = await _db.Payments.FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);
+        Payment? payment = await _db.Payments.FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);
 
         if (payment == null)
             throw new InvalidOperationException("Payment not found.");

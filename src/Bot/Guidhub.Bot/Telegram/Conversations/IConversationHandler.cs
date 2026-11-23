@@ -10,7 +10,9 @@ public interface IConversationHandler
 
     /// <summary>Обработать callback, относящийся к этому FSM (префикс в Data). По умолчанию — ничего.</summary>
     Task HandleCallbackAsync(ITelegramBotClient bot, CallbackQuery cb, ConversationState state, CancellationToken ct)
-        => Task.CompletedTask;
+    {
+        return Task.CompletedTask;
+    }
 
     /// <summary>Обработать «пропустить» для текущего шага (кнопка).</summary>
     Task HandleSkipAsync(ITelegramBotClient bot, Message? editFrom, long chatId, long telegramId, ConversationState state, CancellationToken ct);

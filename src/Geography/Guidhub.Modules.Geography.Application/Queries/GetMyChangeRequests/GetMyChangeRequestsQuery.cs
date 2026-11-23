@@ -1,5 +1,5 @@
-using MediatR;
 using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests; // Берем DTO оттуда
+using MediatR;
 
 namespace Guidhub.Modules.Geography.Application.Queries.GetMyChangeRequests;
 

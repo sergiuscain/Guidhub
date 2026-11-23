@@ -16,7 +16,7 @@ public sealed class RejectBookingHandler : IRequestHandler<RejectBookingCommand,
 
     public async Task<Unit> Handle(RejectBookingCommand request, CancellationToken ct)
     {
-        var booking = await _db.Bookings.FirstOrDefaultAsync(
+        Booking? booking = await _db.Bookings.FirstOrDefaultAsync(
             b => b.Id == request.BookingId
               && b.GuideId == request.GuideId
               && b.Status == BookingStatus.Requested, ct);

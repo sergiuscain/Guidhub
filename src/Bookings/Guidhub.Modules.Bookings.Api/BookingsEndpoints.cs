@@ -1,5 +1,4 @@
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
-using Guidhub.Modules.Bookings.Application.Bookings.Commands.CancelBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetGuideBookings;
@@ -15,7 +14,7 @@ public static class BookingsEndpoints
 {
     public static IEndpointRouteBuilder MapBookingsEndpoints(this IEndpointRouteBuilder app)
     {
-        var clientGroup = app.MapGroup("/api/v1/bookings")
+        RouteGroupBuilder clientGroup = app.MapGroup("/api/v1/bookings")
             .RequireAuthorization("NotBlocked")
             .WithTags("Bookings (Client)");
 
@@ -25,13 +24,13 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var clientUserId = GetUserId(principal);
-            var command = new CreateBookingCommand(
+            Guid clientUserId = GetUserId(principal);
+            CreateBookingCommand command = new CreateBookingCommand(
                 clientUserId, request.SlotId, request.EventId, request.GuideId,
                 request.AdultsCount, request.ChildrenCount, request.Phone,
                 request.Comment, request.Children
             );
-            var bookingId = await mediator.Send(command, ct);
+            Guid bookingId = await mediator.Send(command, ct);
             return Results.Ok(new { bookingId });
         })
         .WithSummary("Подать заявку на участие")
@@ -44,21 +43,21 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var userId = GetUserId(principal);
+            Guid userId = GetUserId(principal);
             await mediator.Send(new CancelBookingCommand(bookingId, userId), ct);
             return Results.NoContent();
         })
         .WithSummary("Отменить заявку")
         .WithDescription("Клиент может отменить заявку до оплаты. Гид может отменить в любой момент.");
 
-        var guideGroup = app.MapGroup("/api/v1/bookings")
+        RouteGroupBuilder guideGroup = app.MapGroup("/api/v1/bookings")
             .RequireAuthorization("NotBlocked")
             .WithTags("Bookings (Guide)");
 
         guideGroup.MapGet("/guide", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
-            var result = await mediator.Send(new GetGuideBookingsQuery(guideId), ct);
+            Guid guideId = GetUserId(principal);
+            List<GuideBookingDto> result = await mediator.Send(new GetGuideBookingsQuery(guideId), ct);
             return Results.Ok(result);
         })
         .WithSummary("Список заявок гида")
@@ -70,7 +69,7 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
+            Guid guideId = GetUserId(principal);
             await mediator.Send(new ApproveBookingCommand(bookingId, guideId), ct);
             return Results.NoContent();
         })
@@ -84,7 +83,7 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
+            Guid guideId = GetUserId(principal);
             await mediator.Send(new RejectBookingCommand(bookingId, guideId, request.Reason), ct);
             return Results.NoContent();
         })
@@ -96,10 +95,10 @@ public static class BookingsEndpoints
 
     private static Guid GetUserId(ClaimsPrincipal principal)
     {
-        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                      ?? principal.FindFirst("sub")?.Value;
 
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
             throw new UnauthorizedAccessException("Invalid token.");
 
         return userId;

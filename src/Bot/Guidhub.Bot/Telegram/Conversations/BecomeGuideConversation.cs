@@ -23,22 +23,27 @@ public sealed class BecomeGuideConversation : IConversationHandler
         _store = store;
     }
 
-    public bool CanSkip(ConversationState state) => state.Step == StepBio;
+    public bool CanSkip(ConversationState state)
+    {
+        return state.Step == StepBio;
+    }
 
     public Task HandleSkipAsync(
         ITelegramBotClient bot, Message? editFrom, long chatId, long telegramId,
         ConversationState state, CancellationToken ct)
-        => ApplyValueAsync(bot, chatId, telegramId, state, value: null, ct);
+    {
+        return ApplyValueAsync(bot, chatId, telegramId, state, value: null, ct);
+    }
 
     public async Task HandleStepAsync(
         ITelegramBotClient bot, Message msg, ConversationState state, CancellationToken ct)
     {
-        var tgUser = msg.From;
+        User? tgUser = msg.From;
         if (tgUser is null) return;
 
         await TryRemovePromptMarkupAsync(bot, msg.Chat.Id, state, ct);
-        var text = msg.Text?.Trim() ?? string.Empty;
-        var value = text == "/skip" ? null : text;
+        string text = msg.Text?.Trim() ?? string.Empty;
+        string? value = text == "/skip" ? null : text;
 
         if (state.Step == StepPaymentDetails && string.IsNullOrWhiteSpace(value))
         {
@@ -81,11 +86,11 @@ public sealed class BecomeGuideConversation : IConversationHandler
     private async Task SendPaymentPromptAsync(
         ITelegramBotClient bot, long chatId, ConversationState state, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "conversation:cancel") }
         });
-        var sent = await bot.SendMessage(chatId,
+        Message sent = await bot.SendMessage(chatId,
             "Введите реквизиты для оплаты (номер СБП / ссылка / текст):",
             replyMarkup: kb, cancellationToken: ct);
         state.PromptMessageId = sent.MessageId;
@@ -94,23 +99,23 @@ public sealed class BecomeGuideConversation : IConversationHandler
     private async Task FinishAsync(
     ITelegramBotClient bot, long chatId, long telegramId, ConversationState state, CancellationToken ct)
     {
-        var bio = state.Data.TryGetValue("bio", out var b) ? b as string ?? string.Empty : string.Empty;
-        var payment = state.Data.TryGetValue("paymentDetails", out var p) ? p as string ?? string.Empty : string.Empty;
+        string bio = state.Data.TryGetValue("bio", out object? b) ? b as string ?? string.Empty : string.Empty;
+        string payment = state.Data.TryGetValue("paymentDetails", out object? p) ? p as string ?? string.Empty : string.Empty;
 
-        var r = await _api.BecomeGuideAsync(telegramId, null, new BecomeGuideRequest(bio, payment), ct);
+        ApiResult r = await _api.BecomeGuideAsync(telegramId, null, new BecomeGuideRequest(bio, payment), ct);
         _store.Clear(telegramId);
 
         if (!r.IsSuccess)
         {
-            var msg = r.StatusCode == 500
+            string msg = r.StatusCode == 500
                 ? "Вы уже гид (или произошла ошибка на сервере)."
                 : $"Не удалось: {r.Error}";
             await bot.SendMessage(chatId, msg, cancellationToken: ct);
             return;
         }
 
-        var me = await _api.GetMeAsync(telegramId, null, ct);
-        var kb = me.IsSuccess && me.Value is not null
+        ApiResult<MeDto> me = await _api.GetMeAsync(telegramId, null, ct);
+        ReplyKeyboardMarkup kb = me.IsSuccess && me.Value is not null
             ? Guidhub.Bot.Telegram.Keyboards.ReplyKeyboards.Build(me.Value)
             : Guidhub.Bot.Telegram.Keyboards.ReplyKeyboards.Fallback();
 

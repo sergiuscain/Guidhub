@@ -8,7 +8,10 @@ public sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
 {
     // Детерминированный Guid для seed-данных.
     // Стабилен между запусками, не ломает HasData и EnsureCreated.
-    private static Guid SeedGuid(int n) => Guid.Parse($"00000000-0000-0000-0000-{n:D12}");
+    private static Guid SeedGuid(int n)
+    {
+        return Guid.Parse($"00000000-0000-0000-0000-{n:D12}");
+    }
 
     // Фиксированная дата для seed-данных (чтобы модель была детерминированной).
     private static readonly DateTime SeedDate = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);

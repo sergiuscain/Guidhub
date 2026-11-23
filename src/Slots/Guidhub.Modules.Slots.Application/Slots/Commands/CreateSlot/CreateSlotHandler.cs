@@ -1,7 +1,6 @@
 using Guidhub.Modules.Slots.Application.Common;
 using Guidhub.Modules.Slots.Domain.Slots;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 
@@ -17,7 +16,10 @@ public sealed class CreateSlotHandler : IRequestHandler<CreateSlotCommand, Guid>
      * если мы будем брать EventId из его же запросов на фронте, но защита не 100%. 
      * Добавим проверку через MediatR в Этапе 9, когда будем связывать Bookings.)
      */
-    public CreateSlotHandler(ISlotsDbContext db) => _db = db;
+    public CreateSlotHandler(ISlotsDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<Guid> Handle(CreateSlotCommand request, CancellationToken ct)
     {
@@ -27,7 +29,7 @@ public sealed class CreateSlotHandler : IRequestHandler<CreateSlotCommand, Guid>
         if (request.Capacity <= 0)
             throw new InvalidOperationException("Capacity must be greater than zero.");
 
-        var slot = new Slot
+        Slot slot = new Slot
         {
             Id = Guid.NewGuid(),
             GuideId = request.GuideId,

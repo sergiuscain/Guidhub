@@ -16,7 +16,7 @@ public sealed class GetPublicSlotsHandler : IRequestHandler<GetPublicSlotsQuery,
 
     public async Task<List<PublicSlotDto>> Handle(GetPublicSlotsQuery request, CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
 
         return await _db.Slots
             .AsNoTracking()

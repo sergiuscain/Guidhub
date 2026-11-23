@@ -1,4 +1,3 @@
-using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
@@ -22,8 +21,8 @@ public static class BookingsModule
 
     public static async Task InitializeBookingsModuleAsync(this IServiceProvider services)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<BookingsDbContext>();
+        using IServiceScope scope = services.CreateScope();
+        BookingsDbContext db = scope.ServiceProvider.GetRequiredService<BookingsDbContext>();
         await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }

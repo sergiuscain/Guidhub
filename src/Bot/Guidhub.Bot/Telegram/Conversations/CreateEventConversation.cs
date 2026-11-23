@@ -1,6 +1,6 @@
-using System.Globalization;
 using Guidhub.Bot.Api;
 using Guidhub.Bot.Api.Dtos;
+using System.Globalization;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -45,8 +45,10 @@ public sealed class CreateEventConversation : IConversationHandler
     }
 
     // Пропуск: только опциональные поля
-    public bool CanSkip(ConversationState state) =>
-        state.Step is StepDuration;
+    public bool CanSkip(ConversationState state)
+    {
+        return state.Step is StepDuration;
+    }
 
     public Task HandleSkipAsync(
         ITelegramBotClient bot, Message? editFrom, long chatId, long telegramId,
@@ -66,10 +68,10 @@ public sealed class CreateEventConversation : IConversationHandler
     public async Task HandleStepAsync(
         ITelegramBotClient bot, Message msg, ConversationState state, CancellationToken ct)
     {
-        var tgUser = msg.From;
+        User? tgUser = msg.From;
         if (tgUser is null) return;
-        var chatId = msg.Chat.Id;
-        var text = msg.Text?.Trim() ?? string.Empty;
+        long chatId = msg.Chat.Id;
+        string text = msg.Text?.Trim() ?? string.Empty;
         await RemovePromptMarkupAsync(bot, chatId, state, ct);
 
         switch (state.Step)
@@ -89,7 +91,7 @@ public sealed class CreateEventConversation : IConversationHandler
                 return;
 
             case StepPrice:
-                if (!TryParseDecimal(text, out var price) || price <= 0)
+                if (!TryParseDecimal(text, out decimal price) || price <= 0)
                 {
                     await bot.SendMessage(chatId, "Цена должна быть положительным числом. Ещё раз:", cancellationToken: ct);
                     return;
@@ -114,7 +116,7 @@ public sealed class CreateEventConversation : IConversationHandler
                 return;
 
             case StepPrepayment:
-                if (!TryParseDecimal(text, out var pre) || pre <= 0)
+                if (!TryParseDecimal(text, out decimal pre) || pre <= 0)
                 {
                     await bot.SendMessage(chatId, "Сумма предоплаты должна быть положительным числом. Ещё раз:", cancellationToken: ct);
                     return;
@@ -141,42 +143,42 @@ public sealed class CreateEventConversation : IConversationHandler
         ITelegramBotClient bot, CallbackQuery cb, ConversationState state, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null || string.IsNullOrEmpty(cb.Data)) return;
-        var chatId = cb.Message.Chat.Id;
-        var msgId = cb.Message.MessageId;
-        var parts = cb.Data.Split(':');   // ["cev", "<действие>", "<аргумент>"?]
+        long chatId = cb.Message.Chat.Id;
+        int msgId = cb.Message.MessageId;
+        string[] parts = cb.Data.Split(':');   // ["cev", "<действие>", "<аргумент>"?]
 
         if (parts.Length < 2) return;
-        var action = parts[1];
+        string action = parts[1];
 
         switch (action)
         {
-            case "country" when parts.Length >= 3 && int.TryParse(parts[2], out var countryId):
+            case "country" when parts.Length >= 3 && int.TryParse(parts[2], out int countryId):
                 state.Data["countryId"] = countryId;
                 state.Data["countryName"] = parts.Length >= 4 ? parts[3] : null;
                 state.Step = StepRegion;
                 await SendRegionPickerAsync(bot, chatId, msgId, cb.From.Id, state, countryId, ct);
                 return;
 
-            case "region" when parts.Length >= 3 && int.TryParse(parts[2], out var regionId):
+            case "region" when parts.Length >= 3 && int.TryParse(parts[2], out int regionId):
                 state.Data["regionId"] = regionId;
                 state.Step = StepCity;
                 await SendCityPickerAsync(bot, chatId, msgId, cb.From.Id, state, regionId, ct);
                 return;
 
-            case "city" when parts.Length >= 3 && int.TryParse(parts[2], out var cityId):
+            case "city" when parts.Length >= 3 && int.TryParse(parts[2], out int cityId):
                 state.Data["cityId"] = cityId;
                 state.Step = StepLocation;
                 await SendLocationPickerAsync(bot, chatId, msgId, cb.From.Id, state, cityId, ct);
                 return;
 
-            case "location" when parts.Length >= 3 && Guid.TryParse(parts[2], out var locId):
+            case "location" when parts.Length >= 3 && Guid.TryParse(parts[2], out Guid locId):
                 state.Data["locationId"] = locId;
                 state.Step = StepPaymentType;
                 await SendPaymentPickerAsync(bot, chatId, msgId, state, ct);
                 return;
 
             case "payment" when parts.Length >= 3:
-                var pt = parts[2]; // Full | Prepayment | PaidLocally
+                string pt = parts[2]; // Full | Prepayment | PaidLocally
                 state.Data[StepPaymentType] = pt;
                 if (pt == "Prepayment")
                 {
@@ -224,17 +226,17 @@ public sealed class CreateEventConversation : IConversationHandler
                 return;
             case StepCity:
                 state.Step = StepRegion;
-                var countryId = (int)(state.Data["countryId"] ?? 0);
+                int countryId = (int)(state.Data["countryId"] ?? 0);
                 await SendRegionPickerAsync(bot, chatId, msgId, from.Id, state, countryId, ct);
                 return;
             case StepLocation:
                 state.Step = StepCity;
-                var regionId = (int)(state.Data["regionId"] ?? 0);
+                int regionId = (int)(state.Data["regionId"] ?? 0);
                 await SendCityPickerAsync(bot, chatId, msgId, from.Id, state, regionId, ct);
                 return;
             case StepPaymentType:
                 state.Step = StepLocation;
-                var cityId = (int)(state.Data["cityId"] ?? 0);
+                int cityId = (int)(state.Data["cityId"] ?? 0);
                 await SendLocationPickerAsync(bot, chatId, msgId, from.Id, state, cityId, ct);
                 return;
         }
@@ -244,35 +246,39 @@ public sealed class CreateEventConversation : IConversationHandler
 
     private Task SendCountryPickerAsync(
         ITelegramBotClient bot, long chatId, long telegramId, ConversationState state, CancellationToken ct)
-        => SendCountryPickerImplAsync(bot, chatId, msgId: null, telegramId, state, ct);
+    {
+        return SendCountryPickerImplAsync(bot, chatId, msgId: null, telegramId, state, ct);
+    }
 
     private async Task SendCountryPickerEditAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from, ConversationState state, CancellationToken ct)
-        => await SendCountryPickerImplAsync(bot, chatId, msgId, from.Id, state, ct);
+    {
+        await SendCountryPickerImplAsync(bot, chatId, msgId, from.Id, state, ct);
+    }
 
     private async Task SendCountryPickerImplAsync(
         ITelegramBotClient bot, long chatId, int? msgId, long telegramId, ConversationState state, CancellationToken ct)
     {
-        var r = await _api.GetCountriesAsync(telegramId, null, ct);
+        ApiResult<List<CountryDto>> r = await _api.GetCountriesAsync(telegramId, null, ct);
         if (!r.IsSuccess || r.Value is null)
         {
             await bot.SendMessage(chatId, $"Не удалось загрузить страны: {r.Error}", cancellationToken: ct);
             return;
         }
-        var rows = r.Value.Select(c => new[] { InlineKeyboardButton.WithCallbackData(c.Name, $"cev:country:{c.Id}") }).ToList();
+        List<InlineKeyboardButton[]> rows = r.Value.Select(c => new[] { InlineKeyboardButton.WithCallbackData(c.Name, $"cev:country:{c.Id}") }).ToList();
         rows.Add(new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") });
-        var kb = new InlineKeyboardMarkup(rows);
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(rows);
         await SendOrEditAsync(bot, chatId, msgId, "Выберите страну:", kb, ct);
     }
 
     private async Task SendRegionPickerAsync(
         ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, int countryId, CancellationToken ct)
     {
-        var r = await _api.GetRegionsAsync(telegramId, null, countryId, ct);
+        ApiResult<List<RegionDto>> r = await _api.GetRegionsAsync(telegramId, null, countryId, ct);
         if (!r.IsSuccess || r.Value is null) { await EditAsync(bot, chatId, msgId, $"Ошибка: {r.Error}", null, ct); return; }
         if (r.Value.Count == 0) { await EditAsync(bot, chatId, msgId, "В этой стране нет регионов.", null, ct); return; }
 
-        var rows = r.Value.Select(x => new[] { InlineKeyboardButton.WithCallbackData(x.Name, $"cev:region:{x.Id}") }).ToList();
+        List<InlineKeyboardButton[]> rows = r.Value.Select(x => new[] { InlineKeyboardButton.WithCallbackData(x.Name, $"cev:region:{x.Id}") }).ToList();
         rows.Add(new[] { InlineKeyboardButton.WithCallbackData("⬅️ Назад", "cev:back") });
         rows.Add(new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") });
         await EditAsync(bot, chatId, msgId, "Выберите регион:", new InlineKeyboardMarkup(rows), ct);
@@ -281,11 +287,11 @@ public sealed class CreateEventConversation : IConversationHandler
     private async Task SendCityPickerAsync(
         ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, int regionId, CancellationToken ct)
     {
-        var r = await _api.GetCitiesAsync(telegramId, null, regionId, ct);
+        ApiResult<List<CityDto>> r = await _api.GetCitiesAsync(telegramId, null, regionId, ct);
         if (!r.IsSuccess || r.Value is null) { await EditAsync(bot, chatId, msgId, $"Ошибка: {r.Error}", null, ct); return; }
         if (r.Value.Count == 0) { await EditAsync(bot, chatId, msgId, "В этом регионе нет городов.", null, ct); return; }
 
-        var rows = r.Value.Select(x => new[] { InlineKeyboardButton.WithCallbackData(x.Name, $"cev:city:{x.Id}") }).ToList();
+        List<InlineKeyboardButton[]> rows = r.Value.Select(x => new[] { InlineKeyboardButton.WithCallbackData(x.Name, $"cev:city:{x.Id}") }).ToList();
         rows.Add(new[] { InlineKeyboardButton.WithCallbackData("⬅️ Назад", "cev:back") });
         rows.Add(new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") });
         await EditAsync(bot, chatId, msgId, "Выберите город:", new InlineKeyboardMarkup(rows), ct);
@@ -294,11 +300,11 @@ public sealed class CreateEventConversation : IConversationHandler
     private async Task SendLocationPickerAsync(
         ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, int cityId, CancellationToken ct)
     {
-        var r = await _api.GetLocationsAsync(telegramId, null, cityId, ct);
+        ApiResult<List<LocationDto>> r = await _api.GetLocationsAsync(telegramId, null, cityId, ct);
         if (!r.IsSuccess || r.Value is null) { await EditAsync(bot, chatId, msgId, $"Ошибка: {r.Error}", null, ct); return; }
         if (r.Value.Count == 0) { await EditAsync(bot, chatId, msgId, "В этом городе нет локаций. Выберите другой город.", null, ct); return; }
 
-        var rows = r.Value.Select(x => new[] { InlineKeyboardButton.WithCallbackData(x.Name, $"cev:location:{x.Id}") }).ToList();
+        List<InlineKeyboardButton[]> rows = r.Value.Select(x => new[] { InlineKeyboardButton.WithCallbackData(x.Name, $"cev:location:{x.Id}") }).ToList();
         rows.Add(new[] { InlineKeyboardButton.WithCallbackData("⬅️ Назад", "cev:back") });
         rows.Add(new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") });
         await EditAsync(bot, chatId, msgId, "Выберите локацию:", new InlineKeyboardMarkup(rows), ct);
@@ -307,7 +313,7 @@ public sealed class CreateEventConversation : IConversationHandler
     private async Task SendPaymentPickerAsync(
         ITelegramBotClient bot, long chatId, int msgId, ConversationState state, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("Полная оплата", "cev:payment:Full") },
             new[] { InlineKeyboardButton.WithCallbackData("Предоплата", "cev:payment:Prepayment") },
@@ -323,8 +329,8 @@ public sealed class CreateEventConversation : IConversationHandler
     private async Task SendConfirmAsync(
         ITelegramBotClient bot, long chatId, User from, ConversationState state, CancellationToken ct)
     {
-        var text = BuildSummary(state);
-        var kb = new InlineKeyboardMarkup(new[]
+        string text = BuildSummary(state);
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[]
             {
@@ -339,8 +345,8 @@ public sealed class CreateEventConversation : IConversationHandler
     private async Task SendConfirmEditAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from, ConversationState state, CancellationToken ct)
     {
-        var text = BuildSummary(state);
-        var kb = new InlineKeyboardMarkup(new[]
+        string text = BuildSummary(state);
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("✅ Создать", "cev:confirm") },
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") }
@@ -352,7 +358,7 @@ public sealed class CreateEventConversation : IConversationHandler
         ITelegramBotClient bot, long chatId, long telegramId, ConversationState state, CancellationToken ct)
     {
         // Собираем CreateEventRequest из Data
-        var req = new CreateEventRequest(
+        CreateEventRequest req = new CreateEventRequest(
             CountryId: (int)(state.Data["countryId"] ?? 0),
             RegionId: (int)(state.Data["regionId"] ?? 0),
             CityId: (int)(state.Data["cityId"] ?? 0),
@@ -361,12 +367,12 @@ public sealed class CreateEventConversation : IConversationHandler
             Description: (string)(state.Data[StepDescription] ?? ""),
             Price: (decimal)(state.Data[StepPrice] ?? 0m),
             DeparturePoint: (string)(state.Data[StepDeparture] ?? ""),
-            DurationExcursion: state.Data.TryGetValue(StepDuration, out var d) ? d as string : null,
+            DurationExcursion: state.Data.TryGetValue(StepDuration, out object? d) ? d as string : null,
             CoverPhotoUrl: null,
             PaymentType: (string)(state.Data[StepPaymentType] ?? "Full"),
-            PrepaymentAmount: state.Data.TryGetValue(StepPrepayment, out var p) ? p as decimal? : null);
+            PrepaymentAmount: state.Data.TryGetValue(StepPrepayment, out object? p) ? p as decimal? : null);
 
-        var r = await _api.CreateEventAsync(telegramId, null, req, ct);
+        ApiResult<CreateEventResponse> r = await _api.CreateEventAsync(telegramId, null, req, ct);
         _store.Clear(telegramId);
 
         if (!r.IsSuccess || r.Value is null)
@@ -383,7 +389,7 @@ public sealed class CreateEventConversation : IConversationHandler
 
     private static string BuildSummary(ConversationState s)
     {
-        var pay = (string?)s.Data.GetValueOrDefault(StepPaymentType) switch
+        string pay = (string?)s.Data.GetValueOrDefault(StepPaymentType) switch
         {
             "Full" => "полная оплата",
             "Prepayment" => $"предоплата {s.Data.GetValueOrDefault(StepPrepayment)} ₽",
@@ -402,29 +408,31 @@ public sealed class CreateEventConversation : IConversationHandler
 
     // ---------- helpers ----------
 
-    private static bool TryParseDecimal(string s, out decimal v) =>
-        decimal.TryParse(s.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out v);
+    private static bool TryParseDecimal(string s, out decimal v)
+    {
+        return decimal.TryParse(s.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out v);
+    }
 
     private static async Task PromptAsync(
         ITelegramBotClient bot, long chatId, ConversationState state, string text, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") }
         });
-        var sent = await bot.SendMessage(chatId, text, replyMarkup: kb, cancellationToken: ct);
+        Message sent = await bot.SendMessage(chatId, text, replyMarkup: kb, cancellationToken: ct);
         state.PromptMessageId = sent.MessageId;
     }
 
     private static async Task PromptWithSkipAsync(
         ITelegramBotClient bot, long chatId, ConversationState state, string text, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("⏭ Пропустить", "conversation:skip") },
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") }
         });
-        var sent = await bot.SendMessage(chatId, text, replyMarkup: kb, cancellationToken: ct);
+        Message sent = await bot.SendMessage(chatId, text, replyMarkup: kb, cancellationToken: ct);
         state.PromptMessageId = sent.MessageId;
     }
 
@@ -455,8 +463,12 @@ public sealed class CreateEventConversation : IConversationHandler
     private static Task EditAsync(
         ITelegramBotClient bot, long chatId, int msgId, string text,
         InlineKeyboardMarkup? kb, CancellationToken ct)
-        => SendOrEditAsync(bot, chatId, msgId, text, kb, ct);
+    {
+        return SendOrEditAsync(bot, chatId, msgId, text, kb, ct);
+    }
 
-    private static string Escape(string? s) =>
-        (s ?? string.Empty).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+    private static string Escape(string? s)
+    {
+        return (s ?? string.Empty).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+    }
 }

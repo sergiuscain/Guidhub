@@ -23,7 +23,7 @@ public sealed class GetMyProfileHandler : IRequestHandler<GetMyProfileQuery, Use
         if (user == null)
             throw new UnauthorizedAccessException("User not found.");
         // Подтягиваем роли
-        var roles = await _db.UserRoles
+        List<string> roles = await _db.UserRoles
             .Where(ur => ur.UserId == user.Id)
             .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
             .ToListAsync(ct);

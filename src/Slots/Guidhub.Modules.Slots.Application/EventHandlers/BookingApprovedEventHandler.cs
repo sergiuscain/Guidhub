@@ -21,7 +21,7 @@ public sealed class BookingApprovedEventHandler : INotificationHandler<BookingAp
         // Временный лог, чтобы убедиться, что событие ловится
         Console.WriteLine($"[EVENT] BookingApproved received: BookingId={notification.BookingId}, SlotId={notification.SlotId}");
 
-        var slot = await _db.Slots.FirstOrDefaultAsync(s => s.Id == notification.SlotId, ct);
+        Slot? slot = await _db.Slots.FirstOrDefaultAsync(s => s.Id == notification.SlotId, ct);
         if (slot == null)
         {
             Console.WriteLine($"[EVENT] Slot {notification.SlotId} NOT FOUND!");

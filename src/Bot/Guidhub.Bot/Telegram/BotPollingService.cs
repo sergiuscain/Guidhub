@@ -28,10 +28,10 @@ public sealed class BotPollingService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var me = await _bot.GetMe(stoppingToken);
+        User me = await _bot.GetMe(stoppingToken);
         _log.LogInformation("Bot started: @{Username} (id {Id})", me.Username, me.Id);
 
-        var receiverOptions = new ReceiverOptions
+        ReceiverOptions receiverOptions = new ReceiverOptions
         {
             AllowedUpdates = new[] { UpdateType.Message, UpdateType.CallbackQuery }
         };
@@ -47,8 +47,10 @@ public sealed class BotPollingService : BackgroundService
         catch (OperationCanceledException) { /* нормальная остановка */ }
     }
 
-    private Task HandleUpdateAsync(ITelegramBotClient bot, Update update, CancellationToken ct) =>
-        _router.HandleAsync(bot, update, ct);
+    private Task HandleUpdateAsync(ITelegramBotClient bot, Update update, CancellationToken ct)
+    {
+        return _router.HandleAsync(bot, update, ct);
+    }
 
     private Task HandleErrorAsync(ITelegramBotClient bot, Exception ex, HandleErrorSource source, CancellationToken ct)
     {

@@ -1,5 +1,4 @@
 using Guidhub.Modules.Accounts.Application.Authentication;
-using Guidhub.Modules.Accounts.Application.Authentication.Command.AuthenticateWithTelegram;
 using Guidhub.Modules.Accounts.Application.Common;
 using Guidhub.Modules.Accounts.Infrastructure.Authentication;
 using Guidhub.Modules.Accounts.Infrastructure.Persistence;

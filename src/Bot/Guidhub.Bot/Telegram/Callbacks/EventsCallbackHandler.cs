@@ -19,7 +19,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
     private readonly IConversationStore _conversations;
 
     public EventsCallbackHandler(
-        IGuidhubApiClient api, 
+        IGuidhubApiClient api,
         IOptions<TelegramOptions> tg,
         IConversationStore conversations)
     {
@@ -32,7 +32,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
     public async Task SendListAsync(ITelegramBotClient bot, long chatId, User from, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
         if (!me.IsSuccess || me.Value is null)
         {
             await bot.SendMessage(chatId, $"Не удалось получить профиль: {me.Error}", cancellationToken: ct);
@@ -44,7 +44,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
             return;
         }
 
-        var r = await _api.GetMyEventsAsync(from.Id, from, me.Value.Id, ct);
+        ApiResult<List<GuideEventListItemDto>> r = await _api.GetMyEventsAsync(from.Id, from, me.Value.Id, ct);
         if (!r.IsSuccess || r.Value is null)
         {
             await bot.SendMessage(chatId, $"Не удалось загрузить мероприятия: {r.Error}", cancellationToken: ct);
@@ -53,7 +53,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
         if (r.Value.Count == 0)
         {
-            var emptyKb = new InlineKeyboardMarkup(new[]
+            InlineKeyboardMarkup emptyKb = new InlineKeyboardMarkup(new[]
             {
         new[] { InlineKeyboardButton.WithCallbackData("➕ Создать мероприятие", "event:create") }
     });
@@ -63,7 +63,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
             return;
         }
 
-        var rows = r.Value
+        List<InlineKeyboardButton[]> rows = r.Value
             .Select(e => new[] { InlineKeyboardButton.WithCallbackData(
                 $"{StatusLable(e.Status)} {Truncate(e.Title, 40)} — {e.Price:0} ₽",
                 $"event:view:{e.Id}") })
@@ -79,9 +79,9 @@ public sealed class EventsCallbackHandler : ICallbackHandler
     public async Task HandleAsync(ITelegramBotClient bot, CallbackQuery cb, string[] args, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null) return;
-        var chatId = cb.Message.Chat.Id;
-        var msgId = cb.Message.MessageId;
-        var from = cb.From;
+        long chatId = cb.Message.Chat.Id;
+        int msgId = cb.Message.MessageId;
+        User from = cb.From;
 
         if (args.Length == 0) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
 
@@ -91,31 +91,31 @@ public sealed class EventsCallbackHandler : ICallbackHandler
                 await EditListAsync(bot, chatId, msgId, from, ct);
                 break;
 
-            case "view" when args.Length >= 2 && Guid.TryParse(args[1], out var viewId):
+            case "view" when args.Length >= 2 && Guid.TryParse(args[1], out Guid viewId):
                 await EditCardAsync(bot, chatId, msgId, from, viewId, ct);
                 break;
 
-            case "publish" when args.Length >= 2 && Guid.TryParse(args[1], out var pubId):
+            case "publish" when args.Length >= 2 && Guid.TryParse(args[1], out Guid pubId):
                 await HandlePublishAsync(bot, chatId, msgId, from, pubId, ct);
                 break;
 
-            case "delete" when args.Length >= 2 && Guid.TryParse(args[1], out var delId):
+            case "delete" when args.Length >= 2 && Guid.TryParse(args[1], out Guid delId):
                 await ShowDeleteConfirmAsync(bot, chatId, msgId, delId, ct);
                 break;
 
-            case "delete_confirm" when args.Length >= 2 && Guid.TryParse(args[1], out var confId):
+            case "delete_confirm" when args.Length >= 2 && Guid.TryParse(args[1], out Guid confId):
                 await HandleDeleteConfirmAsync(bot, chatId, msgId, from, confId, ct);
                 break;
 
             case "create":
                 // Стартуем FSM создания мероприятия.
                 // Шаг "title" — первое текстовое поле. Prompt с кнопкой отмены (cev:cancel).
-                var st = _conversations.Start(from.Id, CreateEventConversation.Id, "title");
-                var startKb = new InlineKeyboardMarkup(new[]
+                ConversationState st = _conversations.Start(from.Id, CreateEventConversation.Id, "title");
+                InlineKeyboardMarkup startKb = new InlineKeyboardMarkup(new[]
                 {
         new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "cev:cancel") }
     });
-                var sent = await bot.SendMessage(chatId, "Введите название мероприятия:",
+                Message sent = await bot.SendMessage(chatId, "Введите название мероприятия:",
                     replyMarkup: startKb, cancellationToken: ct);
                 st.PromptMessageId = sent.MessageId;
                 break;
@@ -132,14 +132,14 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
     private async Task EditListAsync(ITelegramBotClient bot, long chatId, int msgId, User from, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
         if (!me.IsSuccess || me.Value is null)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось получить профиль: {me.Error}", null, ct);
             return;
         }
 
-        var r = await _api.GetMyEventsAsync(from.Id, from, me.Value.Id, ct);
+        ApiResult<List<GuideEventListItemDto>> r = await _api.GetMyEventsAsync(from.Id, from, me.Value.Id, ct);
         if (!r.IsSuccess || r.Value is null)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось загрузить мероприятия: {r.Error}", null, ct);
@@ -148,7 +148,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
         if (r.Value.Count == 0)
         {
-            var emptyKb = new InlineKeyboardMarkup(new[]
+            InlineKeyboardMarkup emptyKb = new InlineKeyboardMarkup(new[]
             {
         new[] { InlineKeyboardButton.WithCallbackData("➕ Создать мероприятие", "event:create") }
     });
@@ -156,7 +156,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
             return;
         }
 
-        var rows = r.Value
+        List<InlineKeyboardButton[]> rows = r.Value
             .Select(e => new[] { InlineKeyboardButton.WithCallbackData(
                 $"{StatusLable(e.Status)} {Truncate(e.Title, 40)} — {e.Price:0} ₽",
                 $"event:view:{e.Id}") })
@@ -170,24 +170,24 @@ public sealed class EventsCallbackHandler : ICallbackHandler
     private async Task EditCardAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from, Guid eventId, CancellationToken ct)
     {
-        var r = await _api.GetEventAsync(from.Id, from, eventId, ct);
+        ApiResult<EventDto> r = await _api.GetEventAsync(from.Id, from, eventId, ct);
         if (!r.IsSuccess || r.Value is null)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось загрузить мероприятие: {r.Error}", null, ct);
             return;
         }
 
-        var e = r.Value;
-        var payment = e.PaymentType switch
+        EventDto e = r.Value;
+        string payment = e.PaymentType switch
         {
             "Full" => "полная оплата",
             "Prepayment" => "предоплата",
             "PaidLocally" => "оплата на месте",
             _ => e.PaymentType
         };
-        var duration = e.DurationExcursion;
+        string? duration = e.DurationExcursion;
 
-        var text =
+        string text =
             $"<b>{Escape(e.Title)}</b>\n" +
             $"Статус: {StatusLable(e.Status)} {Escape(e.Status)}\n" +
             $"Цена: {e.Price:0} {Escape(e.Currency)} ({Escape(payment)})\n" +
@@ -195,12 +195,12 @@ public sealed class EventsCallbackHandler : ICallbackHandler
             $"Длительность: {Escape(duration)}\n\n" +
             $"{Escape(e.Description)}";
 
-        var buttons = new List<InlineKeyboardButton[]>();
+        List<InlineKeyboardButton[]> buttons = new List<InlineKeyboardButton[]>();
         if (e.Status == "Draft")
             buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("📢 Опубликовать", $"event:publish:{e.Id}") });
-            buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("📅 Слоты", $"slot:list:{e.Id}") });
-            buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("🗑 Удалить", $"event:delete:{e.Id}") });
-            buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("⬅️ К списку", "event:list") });
+        buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("📅 Слоты", $"slot:list:{e.Id}") });
+        buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("🗑 Удалить", $"event:delete:{e.Id}") });
+        buttons.Add(new[] { InlineKeyboardButton.WithCallbackData("⬅️ К списку", "event:list") });
 
         await EditAsync(bot, chatId, msgId, text, new InlineKeyboardMarkup(buttons), ct);
     }
@@ -208,15 +208,15 @@ public sealed class EventsCallbackHandler : ICallbackHandler
     private async Task HandlePublishAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from, Guid eventId, CancellationToken ct)
     {
-        var r = await _api.PublishEventAsync(from.Id, from, eventId, ct);
+        ApiResult r = await _api.PublishEventAsync(from.Id, from, eventId, ct);
         if (!r.IsSuccess)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось опубликовать: {r.Error}", null, ct);
             return;
         }
 
-        var link = $"https://t.me/{_tg.BotUsername}?start=event_{eventId}";
-        var text =
+        string link = $"https://t.me/{_tg.BotUsername}?start=event_{eventId}";
+        string text =
             "✅ Мероприятие опубликовано.\n\n" +
             $"Ссылка для клиентов:\n<code>{Escape(link)}</code>";
 
@@ -228,7 +228,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
     private async Task ShowDeleteConfirmAsync(
         ITelegramBotClient bot, long chatId, int msgId, Guid eventId, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[]
             {
@@ -244,7 +244,7 @@ public sealed class EventsCallbackHandler : ICallbackHandler
     private async Task HandleDeleteConfirmAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from, Guid eventId, CancellationToken ct)
     {
-        var r = await _api.DeleteEventAsync(from.Id, from, eventId, ct);
+        ApiResult r = await _api.DeleteEventAsync(from.Id, from, eventId, ct);
         if (!r.IsSuccess)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось удалить: {r.Error}", null, ct);
@@ -256,16 +256,21 @@ public sealed class EventsCallbackHandler : ICallbackHandler
 
     // ---------- helpers ----------
 
-    private static string StatusLable(string status) => status switch
+    private static string StatusLable(string status)
     {
-        "Draft" => "[Черновик]",
-        "Published" => "[Опубликовано]",
-        "Archived" => "[Архив]",
-        _ => "•"
-    };
+        return status switch
+        {
+            "Draft" => "[Черновик]",
+            "Published" => "[Опубликовано]",
+            "Archived" => "[Архив]",
+            _ => "•"
+        };
+    }
 
-    private static string Truncate(string s, int max) =>
-        s.Length <= max ? s : s[..(max - 1)] + "…";
+    private static string Truncate(string s, int max)
+    {
+        return s.Length <= max ? s : s[..(max - 1)] + "…";
+    }
 
     private static async Task EditAsync(
         ITelegramBotClient bot, long chatId, int msgId, string text,
@@ -282,6 +287,8 @@ public sealed class EventsCallbackHandler : ICallbackHandler
         }
     }
 
-    private static string Escape(string? s) =>
-        (s ?? string.Empty).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+    private static string Escape(string? s)
+    {
+        return (s ?? string.Empty).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+    }
 }

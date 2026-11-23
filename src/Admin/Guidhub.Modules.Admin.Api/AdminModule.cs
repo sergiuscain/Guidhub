@@ -21,8 +21,8 @@ public static class AdminModule
 
     public static async Task InitializeAdminModuleAsync(this IServiceProvider services)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AdminDbContext>();
+        using IServiceScope scope = services.CreateScope();
+        AdminDbContext db = scope.ServiceProvider.GetRequiredService<AdminDbContext>();
         await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }

@@ -20,12 +20,12 @@ public sealed class ConversationCallbackHandler : ICallbackHandler
     public async Task HandleAsync(ITelegramBotClient bot, CallbackQuery cb, string[] args, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null) return;
-        var chatId = cb.Message.Chat.Id;
-        var telegramId = cb.From.Id;
+        long chatId = cb.Message.Chat.Id;
+        long telegramId = cb.From.Id;
 
         if (args.Length == 0) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
 
-        if (!_store.TryGet(telegramId, out var state))
+        if (!_store.TryGet(telegramId, out ConversationState? state))
         {
             await bot.AnswerCallbackQuery(cb.Id, "Нет активного диалога", cancellationToken: ct);
             return;
@@ -41,7 +41,7 @@ public sealed class ConversationCallbackHandler : ICallbackHandler
                 return;
 
             case "skip":
-                var handler = _handlers.FirstOrDefault(h => h.ConversationId == state.ConversationId);
+                IConversationHandler? handler = _handlers.FirstOrDefault(h => h.ConversationId == state.ConversationId);
                 if (handler is null || !handler.CanSkip(state))
                 {
                     await bot.AnswerCallbackQuery(cb.Id, "Пропустить нельзя", cancellationToken: ct);

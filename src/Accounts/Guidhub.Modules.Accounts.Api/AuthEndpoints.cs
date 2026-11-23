@@ -17,7 +17,7 @@ public static class AuthEndpoints
 {
     public static IEndpointRouteBuilder MapAccountsAuthEndpoints(this IEndpointRouteBuilder app, IWebHostEnvironment env)
     {
-        var group = app.MapGroup("/api/v1/auth")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/auth")
             .WithTags("Auth");
 
         group.MapPost("/telegram", async (
@@ -63,8 +63,8 @@ public static class AuthEndpoints
             IConfiguration config,
             CancellationToken ct) =>
         {
-            var expected = config["Bot:Secret"];
-            var provided = http.Request.Headers["X-Bot-Secret"].ToString();
+            string? expected = config["Bot:Secret"];
+            string provided = http.Request.Headers["X-Bot-Secret"].ToString();
 
             if (string.IsNullOrEmpty(expected) || string.IsNullOrEmpty(provided) ||
                 !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
@@ -77,7 +77,7 @@ public static class AuthEndpoints
             if (request.TelegramId <= 0)
                 return Results.BadRequest(new { error = "telegramId required" });
 
-            var command = new TelegramBotLoginCommand(
+            TelegramBotLoginCommand command = new TelegramBotLoginCommand(
                 request.TelegramId,
                 request.TelegramUsername,
                 request.Username,

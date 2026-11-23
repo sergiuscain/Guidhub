@@ -1,6 +1,4 @@
 using Guidhub.Modules.Slots.Application.Common;
-using Guidhub.Modules.Slots.Application.EventHandlers;
-using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 using Guidhub.Modules.Slots.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -23,8 +21,8 @@ public static class SlotsModule
 
     public static async Task InitializeSlotsModuleAsync(this IServiceProvider services)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<SlotsDbContext>();
+        using IServiceScope scope = services.CreateScope();
+        SlotsDbContext db = scope.ServiceProvider.GetRequiredService<SlotsDbContext>();
         await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }

@@ -14,8 +14,8 @@ public static class ReplyKeyboards
 
     public static ReplyKeyboardMarkup Build(MeDto? me)
     {
-        var isGuide = me?.IsGuide() == true;
-        var rows = new List<KeyboardButton[]>();
+        bool isGuide = me?.IsGuide() == true;
+        List<KeyboardButton[]> rows = new List<KeyboardButton[]>();
 
         if (isGuide)
         {
@@ -33,14 +33,17 @@ public static class ReplyKeyboards
         return new ReplyKeyboardMarkup(rows) { ResizeKeyboard = true, IsPersistent = false };
     }
 
-    public static ReplyKeyboardMarkup Fallback() => new(new[]
+    public static ReplyKeyboardMarkup Fallback()
+    {
+        return new(new[]
     {
         new[] { new KeyboardButton(ProfileButton), new KeyboardButton(BecomeGuideButton) },
         new[] { new KeyboardButton(GeographyButton) },
         new[] { new KeyboardButton(HelpButton) }
     })
-    {
-        ResizeKeyboard = true,
-        IsPersistent = false
-    };
+        {
+            ResizeKeyboard = true,
+            IsPersistent = false
+        };
+    }
 }

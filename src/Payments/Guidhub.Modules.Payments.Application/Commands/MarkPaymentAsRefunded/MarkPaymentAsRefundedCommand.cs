@@ -1,5 +1,5 @@
-using MediatR;
 using Guidhub.Modules.Payments.Domain.Payments;
+using MediatR;
 
 namespace Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsRefunded;
 

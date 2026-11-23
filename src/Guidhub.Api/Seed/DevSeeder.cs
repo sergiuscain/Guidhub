@@ -13,15 +13,15 @@ public static class DevSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)
     {
-        using var scope = services.CreateScope();
-        var sp = scope.ServiceProvider;
+        using IServiceScope scope = services.CreateScope();
+        IServiceProvider sp = scope.ServiceProvider;
 
-        var accountsDb = sp.GetRequiredService<AccountsDbContext>();
-        var toursDb = sp.GetRequiredService<ToursDbContext>();
-        var slotsDb = sp.GetRequiredService<SlotsDbContext>();
+        AccountsDbContext accountsDb = sp.GetRequiredService<AccountsDbContext>();
+        ToursDbContext toursDb = sp.GetRequiredService<ToursDbContext>();
+        SlotsDbContext slotsDb = sp.GetRequiredService<SlotsDbContext>();
 
         // 1. Создаем гида (если еще нет)
-        var gid = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "gid");
+        User? gid = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "gid");
         if (gid == null)
         {
             gid = User.Create(9990001, null, "gid", "Гид", "Гид Гид", "+79990000001");
@@ -31,11 +31,11 @@ public static class DevSeeder
             accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 3, AssignedAt = DateTime.UtcNow }); // Guide
             accountsDb.UserRoles.Add(new UserRole { UserId = gid.Id, RoleId = 4, AssignedAt = DateTime.UtcNow }); // Guide
 
-            var guide = Guide.Create(gid.Id, "СБП: +79990000001");
+            Guide guide = Guide.Create(gid.Id, "СБП: +79990000001");
             guide.UpdateBio("Профессиональный гид");
             accountsDb.Guides.Add(guide);
         }
-        var mod = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "mod");
+        User? mod = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "mod");
         if (mod == null)
         {
             mod = User.Create(9990004, null, "mod", "Модератор", "Модератор Модератор", "+79990000001");
@@ -43,13 +43,13 @@ public static class DevSeeder
             accountsDb.UserRoles.Add(new UserRole { UserId = mod.Id, RoleId = 1, AssignedAt = DateTime.UtcNow }); // User
             accountsDb.UserRoles.Add(new UserRole { UserId = mod.Id, RoleId = 3, AssignedAt = DateTime.UtcNow }); // Guide
 
-            var guide = Guide.Create(mod.Id, "СБП: +79990000001");
+            Guide guide = Guide.Create(mod.Id, "СБП: +79990000001");
             guide.UpdateBio("Профессиональный гид");
             accountsDb.Guides.Add(guide);
         }
 
         // 2. Создаем двух клиентов
-        var cl1 = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "cl1");
+        User? cl1 = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "cl1");
         if (cl1 == null)
         {
             cl1 = User.Create(9990002, null, "cl1", "Клиент", "Клиент Один", "+79990000002");
@@ -57,7 +57,7 @@ public static class DevSeeder
             accountsDb.UserRoles.Add(new UserRole { UserId = cl1.Id, RoleId = 1, AssignedAt = DateTime.UtcNow });
         }
 
-        var cl2 = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "cl2");
+        User? cl2 = await accountsDb.Users.FirstOrDefaultAsync(u => u.Username == "cl2");
         if (cl2 == null)
         {
             cl2 = User.Create(9990003, null, "cl2", "Клиент", "Клиент Два", "+79990000003");
@@ -68,16 +68,16 @@ public static class DevSeeder
         await accountsDb.SaveChangesAsync();
 
         // 3. Создаем три мероприятия (если у гида еще нет мероприятий)
-        var existingEvents = await toursDb.Events
+        List<Event> existingEvents = await toursDb.Events
             .Where(e => e.GuideId == gid.Id)
             .ToListAsync();
 
-        var eventsToCreate = new List<Event>();
+        List<Event> eventsToCreate = new List<Event>();
 
         if (existingEvents.Count == 0)
         {
             // Мероприятие 1: Prepayment (30% от стоимости)
-            var evPrepayment = new Event
+            Event evPrepayment = new Event
             {
                 Id = Guid.NewGuid(),
                 GuideId = gid.Id,
@@ -99,7 +99,7 @@ public static class DevSeeder
             };
 
             // Мероприятие 2: Full (полная оплата)
-            var evFull = new Event
+            Event evFull = new Event
             {
                 Id = Guid.NewGuid(),
                 GuideId = gid.Id,
@@ -121,7 +121,7 @@ public static class DevSeeder
             };
 
             // Мероприятие 3: PaidLocally (оплата на месте)
-            var evPaidLocally = new Event
+            Event evPaidLocally = new Event
             {
                 Id = Guid.NewGuid(),
                 GuideId = gid.Id,
@@ -152,11 +152,11 @@ public static class DevSeeder
         }
 
         // 4. Создаем слот на завтра для каждого мероприятия (если его еще нет)
-        var slotDate = DateTime.UtcNow.AddDays(1);
+        DateTime slotDate = DateTime.UtcNow.AddDays(1);
 
-        foreach (var ev in eventsToCreate)
+        foreach (Event ev in eventsToCreate)
         {
-            var slot = await slotsDb.Slots
+            Slot? slot = await slotsDb.Slots
                 .FirstOrDefaultAsync(s => s.EventId == ev.Id && s.StartsAt == slotDate);
 
             if (slot == null)

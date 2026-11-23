@@ -8,11 +8,14 @@ namespace Guidhub.Modules.Geography.Application.Commands.ReviewChangeRequest;
 public sealed class ReviewChangeRequestHandler : IRequestHandler<ReviewChangeRequestCommand, Unit>
 {
     private readonly IGeographyDbContext _db;
-    public ReviewChangeRequestHandler(IGeographyDbContext db) => _db = db;
+    public ReviewChangeRequestHandler(IGeographyDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<Unit> Handle(ReviewChangeRequestCommand request, CancellationToken ct)
     {
-        var changeRequest = await _db.GeographyChangeRequests.FirstOrDefaultAsync(r => r.Id == request.RequestId, ct);
+        GeographyChangeRequest? changeRequest = await _db.GeographyChangeRequests.FirstOrDefaultAsync(r => r.Id == request.RequestId, ct);
         if (changeRequest == null)
             throw new InvalidOperationException("Request not found.");
 

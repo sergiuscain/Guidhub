@@ -17,13 +17,13 @@ public sealed class CheckSlotAvailabilityHandler : IRequestHandler<CheckSlotAvai
 
     public async Task<bool> Handle(CheckSlotAvailabilityQuery request, CancellationToken ct)
     {
-        var slot = await _db.Slots.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.SlotId, ct);
+        Slot? slot = await _db.Slots.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.SlotId, ct);
 
         if (slot == null) return false;
         if (slot.Status != SlotStatus.Active) return false;
         if (slot.StartsAt < DateTime.UtcNow) return false;
 
-        var availableSeats = slot.Capacity - slot.BookedCount;
+        int availableSeats = slot.Capacity - slot.BookedCount;
         return availableSeats >= request.RequestedSeats;
     }
 }

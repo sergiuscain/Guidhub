@@ -18,7 +18,7 @@ public sealed class CreatePaymentOnBookingApprovedHandler : INotificationHandler
     {
         Console.WriteLine($"[EVENT] BookingApproved received in Payments. BookingId={notification.BookingId}");
 
-        var payment = new Payment
+        Payment payment = new Payment
         {
             Id = Guid.NewGuid(),
             BookingId = notification.BookingId,

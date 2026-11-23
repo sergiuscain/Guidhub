@@ -26,7 +26,7 @@ public sealed class DeleteAccountCallbackHandler : ICallbackHandler
         if (cb.From is null || cb.Message is null) return;
         if (args.Length == 0) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
 
-        var chatId = cb.Message.Chat.Id;
+        long chatId = cb.Message.Chat.Id;
 
         if (args[0].Equals("cancel", StringComparison.OrdinalIgnoreCase))
         {
@@ -41,7 +41,7 @@ public sealed class DeleteAccountCallbackHandler : ICallbackHandler
             return;
         }
 
-        var r = await _api.DeleteMeAsync(cb.From.Id, cb.From, ct);
+        ApiResult r = await _api.DeleteMeAsync(cb.From.Id, cb.From, ct);
         if (!r.IsSuccess)
         {
             await bot.AnswerCallbackQuery(cb.Id, $"Ошибка: {r.Error}", showAlert: true, cancellationToken: ct);

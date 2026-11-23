@@ -34,27 +34,27 @@ public sealed class SlotsCallbackHandler : ICallbackHandler
     public async Task HandleAsync(ITelegramBotClient bot, CallbackQuery cb, string[] args, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null) return;
-        var chatId = cb.Message.Chat.Id;
-        var msgId = cb.Message.MessageId;
-        var from = cb.From;
+        long chatId = cb.Message.Chat.Id;
+        int msgId = cb.Message.MessageId;
+        User from = cb.From;
 
         if (args.Length == 0) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
 
         switch (args[0])
         {
-            case "list" when args.Length >= 2 && Guid.TryParse(args[1], out var listEventId):
+            case "list" when args.Length >= 2 && Guid.TryParse(args[1], out Guid listEventId):
                 await EditListAsync(bot, chatId, msgId, from, listEventId, ct);
                 break;
 
-            case "add" when args.Length >= 2 && Guid.TryParse(args[1], out var addEventId):
+            case "add" when args.Length >= 2 && Guid.TryParse(args[1], out Guid addEventId):
                 await _createSlot.StartAsync(bot, chatId, from.Id, addEventId, ct);
                 break;
 
-            case "cancel" when args.Length >= 2 && Guid.TryParse(args[1], out var cancelSlotId):
+            case "cancel" when args.Length >= 2 && Guid.TryParse(args[1], out Guid cancelSlotId):
                 await ShowCancelConfirmAsync(bot, chatId, msgId, cancelSlotId, ct);
                 break;
 
-            case "cancel_confirm" when args.Length >= 2 && Guid.TryParse(args[1], out var confSlotId):
+            case "cancel_confirm" when args.Length >= 2 && Guid.TryParse(args[1], out Guid confSlotId):
                 await HandleCancelConfirmAsync(bot, chatId, msgId, from, confSlotId, ct);
                 break;
 
@@ -69,14 +69,14 @@ public sealed class SlotsCallbackHandler : ICallbackHandler
     private async Task EditListAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from, Guid eventId, CancellationToken ct)
     {
-        var r = await _api.GetMyEventSlotsAsync(from.Id, from, eventId, ct);
+        ApiResult<List<SlotDto>> r = await _api.GetMyEventSlotsAsync(from.Id, from, eventId, ct);
         if (!r.IsSuccess || r.Value is null)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось загрузить слоты: {r.Error}", null, ct);
             return;
         }
 
-        var navKb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup navKb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("➕ Добавить слот", $"slot:add:{eventId}") },
             new[] { InlineKeyboardButton.WithCallbackData("⬅️ К мероприятию", $"event:view:{eventId}") }
@@ -88,14 +88,14 @@ public sealed class SlotsCallbackHandler : ICallbackHandler
             return;
         }
 
-        var lines = string.Join("\n", r.Value.Select(s => $"• {FormatSlotLabel(s)}"));
+        string lines = string.Join("\n", r.Value.Select(s => $"• {FormatSlotLabel(s)}"));
         await EditAsync(bot, chatId, msgId, $"📅 Слоты:\n{lines}", navKb, ct);
     }
 
     private async Task ShowCancelConfirmAsync(
         ITelegramBotClient bot, long chatId, int msgId, Guid slotId, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[]
             {
@@ -111,7 +111,7 @@ public sealed class SlotsCallbackHandler : ICallbackHandler
     private async Task HandleCancelConfirmAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from, Guid slotId, CancellationToken ct)
     {
-        var r = await _api.CancelSlotAsync(from.Id, from, slotId, ct);
+        ApiResult r = await _api.CancelSlotAsync(from.Id, from, slotId, ct);
         if (!r.IsSuccess)
         {
             await EditAsync(bot, chatId, msgId, $"Не удалось отменить: {r.Error}", null, ct);
@@ -122,15 +122,15 @@ public sealed class SlotsCallbackHandler : ICallbackHandler
 
     private static string FormatSlotLabel(SlotDto s)
     {
-        var local = s.StartsAt.AddHours(3); // показываем в МСК
-        var status = s.Status switch
+        DateTime local = s.StartsAt.AddHours(3); // показываем в МСК
+        string status = s.Status switch
         {
             "Full" => " [мест нет]",
             "Past" => " [прошёл]",
             "Cancelled" => " [отменён]",
             _ => ""
         };
-        var booked = s.BookedCount ?? (s.Capacity - s.AvailableSeats);
+        int booked = s.BookedCount ?? (s.Capacity - s.AvailableSeats);
         return $"{local:dd.MM HH:mm} · {booked}/{s.Capacity}{status}";
     }
 

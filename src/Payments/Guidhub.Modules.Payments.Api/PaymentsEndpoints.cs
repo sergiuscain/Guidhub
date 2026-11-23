@@ -15,7 +15,7 @@ public static class PaymentsEndpoints
     public static IEndpointRouteBuilder MapPaymentsEndpoints(this IEndpointRouteBuilder app)
     {
         // Группа для клиентов
-        var clientGroup = app.MapGroup("/api/v1/payments")
+        RouteGroupBuilder clientGroup = app.MapGroup("/api/v1/payments")
             .RequireAuthorization("NotBlocked")
             .WithTags("Payments (Client)");
 
@@ -25,7 +25,7 @@ public static class PaymentsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var userId = GetUserId(principal);
+            Guid userId = GetUserId(principal);
             await mediator.Send(new MarkPaymentAsPaidCommand(paymentId, userId), ct);
             return Results.NoContent();
         })
@@ -38,13 +38,13 @@ public static class PaymentsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
                 {
-                    var userId = GetUserId(principal);
+                    Guid userId = GetUserId(principal);
 
                     // Проверяем роль из токена
-                    var role = principal.FindFirst(ClaimTypes.Role)?.Value;
+                    string? role = principal.FindFirst(ClaimTypes.Role)?.Value;
 
                     // Определяем, кто ставит отметку: клиент, админ или модератор
-                    var markedBy = RefundedMarkedBy.Client;
+                    RefundedMarkedBy markedBy = RefundedMarkedBy.Client;
                     if (role == "Admin" || role == "Moderator")
                         markedBy = RefundedMarkedBy.Admin; // Или Moderator, если добавишь отдельный enum
 
@@ -55,7 +55,7 @@ public static class PaymentsEndpoints
         .WithDescription("Клиент подтверждает, что получил возврат. Админ/Модератор могут сделать это принудительно при наличии доказательств (выписки из банка, скрины операций).");
 
         // Группа для гидов
-        var guideGroup = app.MapGroup("/api/v1/payments")
+        RouteGroupBuilder guideGroup = app.MapGroup("/api/v1/payments")
             .RequireAuthorization("NotBlocked")
             .WithTags("Payments (Guide)");
 
@@ -65,7 +65,7 @@ public static class PaymentsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
+            Guid guideId = GetUserId(principal);
             await mediator.Send(new ConfirmPaymentCommand(paymentId, guideId), ct);
             return Results.NoContent();
         })
@@ -77,10 +77,10 @@ public static class PaymentsEndpoints
 
     private static Guid GetUserId(ClaimsPrincipal principal)
     {
-        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                      ?? principal.FindFirst("sub")?.Value;
 
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
             throw new UnauthorizedAccessException("Invalid token.");
 
         return userId;

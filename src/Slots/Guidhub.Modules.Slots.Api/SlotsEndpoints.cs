@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CancelSlot;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 using Guidhub.Modules.Slots.Application.Slots.Queries.GetMySlots;
@@ -7,6 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using System.Security.Claims;
 
 namespace Guidhub.Modules.Slots.Api;
 
@@ -21,12 +21,12 @@ public static class SlotsEndpoints
 
     private static void MapPublicEndpoints(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/slots")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/slots")
             .WithTags("Slots (Public)");
 
         group.MapGet("/events/{eventId:guid}", async (Guid eventId, IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new GetPublicSlotsQuery(eventId), ct);
+            List<PublicSlotDto> result = await mediator.Send(new GetPublicSlotsQuery(eventId), ct);
             return Results.Ok(result);
         })
         .WithSummary("Получить доступные слоты мероприятия")
@@ -35,7 +35,7 @@ public static class SlotsEndpoints
 
     private static void MapSecuredEndpoints(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/slots")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/slots")
             .RequireAuthorization("NotBlocked")
             .WithTags("Slots (Guide)");
 
@@ -45,8 +45,8 @@ public static class SlotsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
-            var result = await mediator.Send(new GetMySlotsQuery(eventId, guideId), ct);
+            Guid guideId = GetUserId(principal);
+            List<MySlotDto> result = await mediator.Send(new GetMySlotsQuery(eventId, guideId), ct);
             return Results.Ok(result);
         })
         .WithSummary("Получить все мои слоты для мероприятия")
@@ -59,9 +59,9 @@ public static class SlotsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
-            var command = new CreateSlotCommand(guideId, eventId, request.StartsAt, request.Capacity);
-            var slotId = await mediator.Send(command, ct);
+            Guid guideId = GetUserId(principal);
+            CreateSlotCommand command = new CreateSlotCommand(guideId, eventId, request.StartsAt, request.Capacity);
+            Guid slotId = await mediator.Send(command, ct);
             return Results.Ok(new { slotId });
         })
         .WithSummary("Создать слот для мероприятия")
@@ -73,7 +73,7 @@ public static class SlotsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            var guideId = GetUserId(principal);
+            Guid guideId = GetUserId(principal);
             await mediator.Send(new CancelSlotCommand(slotId, guideId), ct);
             return Results.NoContent();
         })
@@ -83,10 +83,10 @@ public static class SlotsEndpoints
 
     private static Guid GetUserId(ClaimsPrincipal principal)
     {
-        var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                      ?? principal.FindFirst("sub")?.Value;
 
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
             throw new UnauthorizedAccessException("Invalid token.");
 
         return userId;

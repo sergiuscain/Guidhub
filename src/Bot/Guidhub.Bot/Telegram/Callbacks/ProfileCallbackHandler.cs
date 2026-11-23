@@ -1,4 +1,3 @@
-using Guidhub.Bot.Api;
 using Guidhub.Bot.Telegram.Conversations;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -12,12 +11,15 @@ public sealed class ProfileCallbackHandler : ICallbackHandler
 
     private readonly IConversationStore _conversations;
 
-    public ProfileCallbackHandler(IConversationStore conversations) => _conversations = conversations;
+    public ProfileCallbackHandler(IConversationStore conversations)
+    {
+        _conversations = conversations;
+    }
 
     public async Task HandleAsync(ITelegramBotClient bot, CallbackQuery cb, string[] args, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null) return;
-        var chatId = cb.Message.Chat.Id;
+        long chatId = cb.Message.Chat.Id;
 
         if (args.Length == 0)
         {
@@ -29,7 +31,7 @@ public sealed class ProfileCallbackHandler : ICallbackHandler
         {
             case "edit":
                 if (args.Length < 2) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
-                var field = args[1] switch
+                string? field = args[1] switch
                 {
                     "firstName" => EditProfileConversation.StepFirstName,
                     "lastName" => EditProfileConversation.StepLastName,
@@ -38,15 +40,15 @@ public sealed class ProfileCallbackHandler : ICallbackHandler
                 };
                 if (field is null) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
 
-                var state = _conversations.Start(cb.From.Id, EditProfileConversation.Id, field);
+                ConversationState state = _conversations.Start(cb.From.Id, EditProfileConversation.Id, field);
 
-                var rows = new List<InlineKeyboardButton[]>();
+                List<InlineKeyboardButton[]> rows = new List<InlineKeyboardButton[]>();
                 if (field != EditProfileConversation.StepFirstName)
                     rows.Add(new[] { InlineKeyboardButton.WithCallbackData("⏭ Пропустить", "conversation:skip") });
                 rows.Add(new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "conversation:cancel") });
-                var kb = new InlineKeyboardMarkup(rows);
+                InlineKeyboardMarkup kb = new InlineKeyboardMarkup(rows);
 
-                var prompt = field switch
+                string prompt = field switch
                 {
                     EditProfileConversation.StepFirstName => "Введите имя:",
                     EditProfileConversation.StepLastName => "Введите фамилию (⏭ — очистить):",
@@ -54,13 +56,13 @@ public sealed class ProfileCallbackHandler : ICallbackHandler
                     _ => "Введите значение:"
                 };
 
-                var sent = await bot.SendMessage(chatId, prompt, replyMarkup: kb, cancellationToken: ct);
+                Message sent = await bot.SendMessage(chatId, prompt, replyMarkup: kb, cancellationToken: ct);
                 state.PromptMessageId = sent.MessageId;
                 await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct);
                 return;
 
             case "privacy":
-                var kbP = new InlineKeyboardMarkup(new[]
+                InlineKeyboardMarkup kbP = new InlineKeyboardMarkup(new[]
                 {
                     new[]
                     {
@@ -73,7 +75,7 @@ public sealed class ProfileCallbackHandler : ICallbackHandler
                 return;
 
             case "delete":
-                var kbD = new InlineKeyboardMarkup(new[]
+                InlineKeyboardMarkup kbD = new InlineKeyboardMarkup(new[]
                 {
                     new[]
                     {

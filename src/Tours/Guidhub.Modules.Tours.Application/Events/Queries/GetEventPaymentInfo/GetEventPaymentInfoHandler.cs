@@ -1,4 +1,5 @@
 using Guidhub.Modules.Tours.Application.Common;
+using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,7 @@ public sealed class GetEventPaymentInfoHandler : IRequestHandler<GetEventPayment
 
     public async Task<EventPaymentInfoDto> Handle(GetEventPaymentInfoQuery request, CancellationToken ct)
     {
-        var @event = await _db.Events
+        Event? @event = await _db.Events
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == request.EventId && e.DeletedAt == null, ct);
 

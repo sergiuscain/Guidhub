@@ -1,5 +1,4 @@
 using Guidhub.Modules.Geography.Application.Common;
-using Guidhub.Modules.Geography.Application.Queries.Countries;
 using Guidhub.Modules.Geography.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;

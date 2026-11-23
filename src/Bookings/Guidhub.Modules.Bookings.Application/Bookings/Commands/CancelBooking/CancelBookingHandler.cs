@@ -23,7 +23,7 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
     public async Task<Unit> Handle(CancelBookingCommand request, CancellationToken ct)
     {
         // Проверяем, является ли пользователь гидом в базе Accounts
-        var isGuide = await _mediator.Send(new CheckUserRoleQuery(request.UserId, "Guide"), ct);
+        bool isGuide = await _mediator.Send(new CheckUserRoleQuery(request.UserId, "Guide"), ct);
 
         Booking? booking;
 
@@ -46,7 +46,7 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
         if (booking == null)
             throw new UnauthorizedAccessException("Booking not found or you don't have permission to cancel it.");
 
-        var wasApproved = booking.Status == BookingStatus.Approved;
+        bool wasApproved = booking.Status == BookingStatus.Approved;
 
         booking.IsCancelled = true;
         booking.CancelledAt = DateTime.UtcNow;

@@ -23,7 +23,7 @@ public sealed class ApproveBookingHandler : IRequestHandler<ApproveBookingComman
     public async Task<Unit> Handle(ApproveBookingCommand request, CancellationToken ct)
     {
         // Ищем заявку, которая принадлежит этому гиду и находится в статусе Requested
-        var booking = await _db.Bookings.FirstOrDefaultAsync(
+        Booking? booking = await _db.Bookings.FirstOrDefaultAsync(
             b => b.Id == request.BookingId
               && b.GuideId == request.GuideId
               && b.Status == BookingStatus.Requested, ct);
@@ -32,8 +32,8 @@ public sealed class ApproveBookingHandler : IRequestHandler<ApproveBookingComman
             throw new InvalidOperationException("Booking not found or already processed.");
 
         // Проверяем, есть ли еще места перед подтверждением!
-        var totalSeats = booking.AdultsCount + booking.ChildrenCount;
-        var isAvailable = await _mediator.Send(new CheckSlotAvailabilityQuery(booking.SlotId, totalSeats), ct);
+        int totalSeats = booking.AdultsCount + booking.ChildrenCount;
+        bool isAvailable = await _mediator.Send(new CheckSlotAvailabilityQuery(booking.SlotId, totalSeats), ct);
         if (!isAvailable)
             throw new InvalidOperationException("Not enough seats available in this slot to approve the booking.");
 

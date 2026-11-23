@@ -19,6 +19,8 @@ public sealed record MeDto(
 
 public static class MeDtoExtensions
 {
-    public static bool IsGuide(this MeDto me) =>
-        me.Roles.Any(r => string.Equals(r, "Guide", StringComparison.OrdinalIgnoreCase));
+    public static bool IsGuide(this MeDto me)
+    {
+        return me.Roles.Any(r => string.Equals(r, "Guide", StringComparison.OrdinalIgnoreCase));
+    }
 }

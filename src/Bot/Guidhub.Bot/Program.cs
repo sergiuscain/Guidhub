@@ -5,10 +5,8 @@ using Guidhub.Bot.Telegram.Callbacks;
 using Guidhub.Bot.Telegram.Conversations;
 using Microsoft.Extensions.Options;
 using Telegram.Bot;
-using Telegram.Bot.Polling;
-using Telegram.Bot.Types.Enums;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddOptions<TelegramOptions>().BindConfiguration(TelegramOptions.SectionName).ValidateOnStart();
@@ -16,7 +14,7 @@ builder.Services
     .AddOptions<ApiOptions>().BindConfiguration(ApiOptions.SectionName).ValidateOnStart();
 builder.Services
     .AddOptions<AuthOptions>().BindConfiguration(AuthOptions.SectionName).ValidateOnStart();
- 
+
 builder.Services.AddSingleton<ISessionStore, SessionStore>();
 builder.Services.AddSingleton<IUpdateRouter, UpdateRouter>();
 builder.Services.AddSingleton<IConversationStore, ConversationStore>();
@@ -42,14 +40,14 @@ builder.Services.AddSingleton<ICallbackHandler>(sp => sp.GetRequiredService<Slot
 
 builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =>
 {
-    var opts = sp.GetRequiredService<IOptions<ApiOptions>>().Value;
+    ApiOptions opts = sp.GetRequiredService<IOptions<ApiOptions>>().Value;
     http.BaseAddress = new Uri(opts.BaseUrl);
     http.Timeout = TimeSpan.FromSeconds(30);
 })
 .ConfigurePrimaryHttpMessageHandler(sp =>
 {
-    var opts = sp.GetRequiredService<IOptions<ApiOptions>>().Value;
-    var handler = new HttpClientHandler();
+    ApiOptions opts = sp.GetRequiredService<IOptions<ApiOptions>>().Value;
+    HttpClientHandler handler = new HttpClientHandler();
     if (opts.IgnoreSslErrors)
     {
         handler.ServerCertificateCustomValidationCallback =
@@ -60,13 +58,13 @@ builder.Services.AddHttpClient<IGuidhubApiClient, GuidhubApiClient>((sp, http) =
 
 builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 {
-    var opts = sp.GetRequiredService<IOptions<TelegramOptions>>().Value;
+    TelegramOptions opts = sp.GetRequiredService<IOptions<TelegramOptions>>().Value;
     return new TelegramBotClient(opts.BotToken);
 });
 
 builder.Services.AddHostedService<BotPollingService>();
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
 // Health endpoint для проверки, что процесс жив (не для Telegram)
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));

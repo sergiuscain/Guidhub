@@ -16,7 +16,7 @@ public sealed class ConfirmPaymentHandler : IRequestHandler<ConfirmPaymentComman
 
     public async Task<Unit> Handle(ConfirmPaymentCommand request, CancellationToken ct)
     {
-        var payment = await _db.Payments.FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);
+        Payment? payment = await _db.Payments.FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);
         /* TODO: добавить проверку request.GuideId 
            В идеале нужно проверить, что request.GuideId — это действительно тот гид,
            к которому относится BookingId. 

@@ -1,8 +1,8 @@
-using System.Text.Json;
 using Guidhub.Modules.Notifications.Application.Common;
 using Guidhub.Modules.Notifications.Domain.Logs;
 using Guidhub.Shared.Events;
 using MediatR;
+using System.Text.Json;
 
 namespace Guidhub.Modules.Notifications.Application.EventHandlers;
 
@@ -17,7 +17,7 @@ public sealed class BookingApprovedNotificationHandler : INotificationHandler<Bo
 
     public async Task Handle(BookingApprovedEvent notification, CancellationToken ct)
     {
-        var log = new NotificationLog
+        NotificationLog log = new NotificationLog
         {
             Id = Guid.NewGuid(),
             UserId = notification.ClientUserId, // Отправляем клиенту

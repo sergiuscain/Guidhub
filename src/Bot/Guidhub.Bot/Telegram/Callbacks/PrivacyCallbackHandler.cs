@@ -1,4 +1,5 @@
 using Guidhub.Bot.Api;
+using Guidhub.Bot.Api.Dtos;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -11,15 +12,18 @@ public sealed class PrivacyCallbackHandler : ICallbackHandler
 
     private readonly IGuidhubApiClient _api;
 
-    public PrivacyCallbackHandler(IGuidhubApiClient api) => _api = api;
+    public PrivacyCallbackHandler(IGuidhubApiClient api)
+    {
+        _api = api;
+    }
 
     public async Task HandleAsync(ITelegramBotClient bot, CallbackQuery cb, string[] args, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null) return;
         if (args.Length == 0) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
 
-        var isPublic = args[0].Equals("public", StringComparison.OrdinalIgnoreCase);
-        var r = await _api.TogglePrivacyAsync(cb.From.Id, cb.From, isPublic, ct);
+        bool isPublic = args[0].Equals("public", StringComparison.OrdinalIgnoreCase);
+        ApiResult<MeDto> r = await _api.TogglePrivacyAsync(cb.From.Id, cb.From, isPublic, ct);
 
         if (!r.IsSuccess || r.Value is null)
         {
@@ -27,7 +31,7 @@ public sealed class PrivacyCallbackHandler : ICallbackHandler
             return;
         }
 
-        var status = r.Value.IsProfilePublic ? "🌐 публичный" : "🔒 приватный";
+        string status = r.Value.IsProfilePublic ? "🌐 публичный" : "🔒 приватный";
         await bot.EditMessageText(
             cb.Message.Chat.Id,
             cb.Message.MessageId,

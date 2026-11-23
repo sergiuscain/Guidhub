@@ -1,7 +1,7 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Guidhub.Bot.Api;
 using Guidhub.Bot.Api.Dtos;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -34,18 +34,24 @@ public sealed class CreateSlotConversation : IConversationHandler
         _store = store;
     }
 
-    public bool CanSkip(ConversationState state) => false;
+    public bool CanSkip(ConversationState state)
+    {
+        return false;
+    }
 
     public Task HandleSkipAsync(
         ITelegramBotClient bot, Message? editFrom, long chatId, long telegramId,
-        ConversationState state, CancellationToken ct) => Task.CompletedTask;
+        ConversationState state, CancellationToken ct)
+    {
+        return Task.CompletedTask;
+    }
 
     // ---------- старт ----------
 
     public async Task StartAsync(
         ITelegramBotClient bot, long chatId, long telegramId, Guid eventId, CancellationToken ct)
     {
-        var state = _store.Start(telegramId, Id, StepStartsAt);
+        ConversationState state = _store.Start(telegramId, Id, StepStartsAt);
         state.Data["eventId"] = eventId;
         await PromptStartsAtAsync(bot, chatId, state, ct);
     }
@@ -55,16 +61,16 @@ public sealed class CreateSlotConversation : IConversationHandler
     public async Task HandleStepAsync(
         ITelegramBotClient bot, Message msg, ConversationState state, CancellationToken ct)
     {
-        var tgUser = msg.From;
+        User? tgUser = msg.From;
         if (tgUser is null) return;
-        var chatId = msg.Chat.Id;
-        var text = msg.Text?.Trim() ?? string.Empty;
+        long chatId = msg.Chat.Id;
+        string text = msg.Text?.Trim() ?? string.Empty;
         await RemovePromptMarkupAsync(bot, chatId, state, ct);
 
         switch (state.Step)
         {
             case StepStartsAt:
-                if (!TryParseLocalDateTime(text, out var utc))
+                if (!TryParseLocalDateTime(text, out DateTime utc))
                 {
                     await PromptStartsAtErrorAsync(bot, chatId, state, ct);
                     return;
@@ -75,7 +81,7 @@ public sealed class CreateSlotConversation : IConversationHandler
                 return;
 
             case StepCapacity:
-                if (!int.TryParse(text, out var cap) || cap < 1 || cap > 1000)
+                if (!int.TryParse(text, out int cap) || cap < 1 || cap > 1000)
                 {
                     await bot.SendMessage(chatId, "Количество мест — целое число от 1 до 1000. Ещё раз:", cancellationToken: ct);
                     return;
@@ -97,10 +103,10 @@ public sealed class CreateSlotConversation : IConversationHandler
         ITelegramBotClient bot, CallbackQuery cb, ConversationState state, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null || string.IsNullOrEmpty(cb.Data)) return;
-        var chatId = cb.Message.Chat.Id;
-        var msgId = cb.Message.MessageId;
+        long chatId = cb.Message.Chat.Id;
+        int msgId = cb.Message.MessageId;
 
-        var parts = cb.Data.Split(':');
+        string[] parts = cb.Data.Split(':');
         if (parts.Length < 2) return;
 
         switch (parts[1])
@@ -131,16 +137,16 @@ public sealed class CreateSlotConversation : IConversationHandler
     private async Task SendConfirmAsync(
         ITelegramBotClient bot, long chatId, ConversationState state, CancellationToken ct)
     {
-        var utc = (DateTime)state.Data["startsAtUtc"]!;
-        var local = utc.AddHours(3); // для отображения в МСК
-        var cap = (int)state.Data["capacity"]!;
+        DateTime utc = (DateTime)state.Data["startsAtUtc"]!;
+        DateTime local = utc.AddHours(3); // для отображения в МСК
+        int cap = (int)state.Data["capacity"]!;
 
-        var text =
+        string text =
             "Проверьте данные слота:\n" +
             $"Дата и время: <b>{local:dd.MM.yyyy HH:mm}</b> (МСК)\n" +
             $"Мест: <b>{cap}</b>";
 
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[]
             {
@@ -149,19 +155,19 @@ public sealed class CreateSlotConversation : IConversationHandler
             },
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "csl:cancel") }
         });
-        var sent = await bot.SendMessage(chatId, text, parseMode: ParseMode.Html, replyMarkup: kb, cancellationToken: ct);
+        Message sent = await bot.SendMessage(chatId, text, parseMode: ParseMode.Html, replyMarkup: kb, cancellationToken: ct);
         state.PromptMessageId = sent.MessageId;
     }
 
     private async Task FinishAsync(
         ITelegramBotClient bot, long chatId, long telegramId, ConversationState state, CancellationToken ct)
     {
-        var eventId = (Guid)state.Data["eventId"]!;
-        var req = new CreateSlotRequest(
+        Guid eventId = (Guid)state.Data["eventId"]!;
+        CreateSlotRequest req = new CreateSlotRequest(
             StartsAt: ((DateTime)state.Data["startsAtUtc"]!).ToUniversalTime(),
             Capacity: (int)state.Data["capacity"]!);
 
-        var r = await _api.CreateSlotAsync(telegramId, null, eventId, req, ct);
+        ApiResult<CreateSlotResponse> r = await _api.CreateSlotAsync(telegramId, null, eventId, req, ct);
         _store.Clear(telegramId);
 
         if (!r.IsSuccess || r.Value is null)
@@ -180,11 +186,11 @@ public sealed class CreateSlotConversation : IConversationHandler
     private static async Task PromptStartsAtAsync(
         ITelegramBotClient bot, long chatId, ConversationState state, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "csl:cancel") }
         });
-        var sent = await bot.SendMessage(chatId,
+        Message sent = await bot.SendMessage(chatId,
             "Введите дату и время: <code>ДД.ММ.ГГГГ ЧЧ:ММ</code> (например, <code>22.12.2026 18:30</code>).\n" +
             "Можно указать сдвиг часового пояса: <code>22.12.2026 18:30 +3</code>. По умолчанию — <b>+3</b> (МСК).",
             parseMode: ParseMode.Html, replyMarkup: kb, cancellationToken: ct);
@@ -202,11 +208,11 @@ public sealed class CreateSlotConversation : IConversationHandler
     private static async Task PromptCapacityAsync(
         ITelegramBotClient bot, long chatId, ConversationState state, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "csl:cancel") }
         });
-        var sent = await bot.SendMessage(chatId, "Сколько мест? (целое число, например 10):",
+        Message sent = await bot.SendMessage(chatId, "Сколько мест? (целое число, например 10):",
             replyMarkup: kb, cancellationToken: ct);
         state.PromptMessageId = sent.MessageId;
     }
@@ -221,15 +227,15 @@ public sealed class CreateSlotConversation : IConversationHandler
     private static bool TryParseLocalDateTime(string input, out DateTime utc)
     {
         utc = default;
-        var m = DateTimeRegex.Match(input);
+        Match m = DateTimeRegex.Match(input);
         if (!m.Success) return false;
 
         if (!DateTime.TryParseExact(
                 $"{m.Groups["date"].Value} {m.Groups["time"].Value}",
                 "dd.MM.yyyy H:mm", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var local)) return false;
+                DateTimeStyles.None, out DateTime local)) return false;
 
-        var offsetHours = 3; // по умолчанию МСК
+        int offsetHours = 3; // по умолчанию МСК
         if (m.Groups["tz"].Success)
         {
             if (!int.TryParse(m.Groups["tz"].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out offsetHours))

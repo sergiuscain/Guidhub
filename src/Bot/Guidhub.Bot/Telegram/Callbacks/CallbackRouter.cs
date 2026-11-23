@@ -24,11 +24,11 @@ public sealed class CallbackRouter
                 return;
             }
 
-            var parts = cb.Data.Split(':');
-            var prefix = parts[0];
-            var args = parts.Length > 1 ? parts[1..] : Array.Empty<string>();
+            string[] parts = cb.Data.Split(':');
+            string prefix = parts[0];
+            string[] args = parts.Length > 1 ? parts[1..] : Array.Empty<string>();
 
-            if (_handlers.TryGetValue(prefix, out var handler))
+            if (_handlers.TryGetValue(prefix, out ICallbackHandler? handler))
                 await handler.HandleAsync(bot, cb, args, ct);
             else
                 await bot.AnswerCallbackQuery(cb.Id, "Действие недоступно", cancellationToken: ct);

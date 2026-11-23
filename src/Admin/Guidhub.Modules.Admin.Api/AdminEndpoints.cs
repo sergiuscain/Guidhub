@@ -16,7 +16,7 @@ public static class AdminEndpoints
 {
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/admin")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/admin")
             .RequireAuthorization(policy => policy.RequireRole("Admin", "Moderator"))
             .WithTags("Admin");
 
@@ -28,11 +28,11 @@ public static class AdminEndpoints
             IAdminDbContext adminDb,
             CancellationToken ct) =>
         {
-            var adminId = GetUserId(principal);
+            Guid adminId = GetUserId(principal);
 
-            var targetRoles = await mediator.Send(new GetUserRolesQuery(userId), ct);
+            List<string> targetRoles = await mediator.Send(new GetUserRolesQuery(userId), ct);
 
-            var actorRoles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+            List<string> actorRoles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
 
             if (actorRoles.Contains("Moderator") && !actorRoles.Contains("Admin"))
             {
@@ -70,7 +70,7 @@ public static class AdminEndpoints
             IAdminDbContext adminDb,
             CancellationToken ct) =>
         {
-            var adminId = GetUserId(principal);
+            Guid adminId = GetUserId(principal);
 
             await mediator.Send(new UnblockUserCommand(userId), ct);
 
@@ -92,7 +92,7 @@ public static class AdminEndpoints
 
         group.MapGet("/geography-requests", async (IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new GetChangeRequestsQuery(), ct);
+            List<ChangeRequestDto> result = await mediator.Send(new GetChangeRequestsQuery(), ct);
             return Results.Ok(result);
         })
 .WithSummary("Список заявок на географию")
@@ -107,7 +107,7 @@ public static class AdminEndpoints
             IAdminDbContext adminDb,
             CancellationToken ct) =>
         {
-            var adminId = GetUserId(principal);
+            Guid adminId = GetUserId(principal);
 
             await mediator.Send(new ReviewChangeRequestCommand(requestId, adminId, request.IsApproved, request.Comment), ct);
 
@@ -134,7 +134,7 @@ public static class AdminEndpoints
 
     private static Guid GetUserId(ClaimsPrincipal principal)
     {
-        var sub = principal.FindFirst("sub")?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        string? sub = principal.FindFirst("sub")?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         return Guid.Parse(sub!);
     }
 }

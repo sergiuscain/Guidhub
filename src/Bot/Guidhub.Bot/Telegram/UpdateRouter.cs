@@ -59,9 +59,9 @@ public sealed class UpdateRouter : IUpdateRouter
                         // отдаём его HandleCallbackAsync. Иначе — в общий CallbackRouter.
                         if (cb.From is not null
                             && cb.Data is not null
-                            && _conversations.TryGet(cb.From.Id, out var fsm))
+                            && _conversations.TryGet(cb.From.Id, out ConversationState? fsm))
                         {
-                            var handler = _conversationHandlers
+                            IConversationHandler? handler = _conversationHandlers
                                 .FirstOrDefault(h => h.ConversationId == fsm.ConversationId);
 
                             if (handler is not null && IsFsmCallback(cb.Data, fsm.ConversationId))
@@ -88,21 +88,24 @@ public sealed class UpdateRouter : IUpdateRouter
     /// Каждый FSM имеет свой CallbackPrefix (cev:, csl:). "conversation:" (skip/cancel) — общий,
     /// обрабатывается ConversationCallbackHandler, а не FSM.
     /// </summary>
-    private static bool IsFsmCallback(string data, string conversationId) => conversationId switch
+    private static bool IsFsmCallback(string data, string conversationId)
     {
-        CreateEventConversation.Id => data.StartsWith(CreateEventConversation.CallbackPrefix + ":"),
-        CreateSlotConversation.Id => data.StartsWith(CreateSlotConversation.CallbackPrefix + ":"),
-        _ => false
-    };
+        return conversationId switch
+        {
+            CreateEventConversation.Id => data.StartsWith(CreateEventConversation.CallbackPrefix + ":"),
+            CreateSlotConversation.Id => data.StartsWith(CreateSlotConversation.CallbackPrefix + ":"),
+            _ => false
+        };
+    }
 
     private async Task HandleMessageAsync(
         ITelegramBotClient bot, Message msg, string text, CancellationToken ct)
     {
-        var chatId = msg.Chat.Id;
-        var from = msg.From;
+        long chatId = msg.Chat.Id;
+        User? from = msg.From;
         if (from is null) return;
-        var telegramId = from.Id;
-        var trimmed = text.Trim();
+        long telegramId = from.Id;
+        string trimmed = text.Trim();
 
         // 0) Reply-кнопки — приоритет над FSM
         switch (trimmed)
@@ -139,7 +142,7 @@ public sealed class UpdateRouter : IUpdateRouter
         }
 
         // 1) FSM
-        if (_conversations.TryGet(telegramId, out var state))
+        if (_conversations.TryGet(telegramId, out ConversationState? state))
         {
             if (trimmed == "/cancel")
             {
@@ -148,7 +151,7 @@ public sealed class UpdateRouter : IUpdateRouter
                 return;
             }
 
-            var handler = _conversationHandlers.FirstOrDefault(h => h.ConversationId == state.ConversationId);
+            IConversationHandler? handler = _conversationHandlers.FirstOrDefault(h => h.ConversationId == state.ConversationId);
             if (handler is not null)
             {
                 await handler.HandleStepAsync(bot, msg, state, ct);
@@ -161,9 +164,9 @@ public sealed class UpdateRouter : IUpdateRouter
         // 2) Команды (fallback)
         if (trimmed.StartsWith('/'))
         {
-            var space = trimmed.IndexOf(' ');
-            var command = space < 0 ? trimmed : trimmed[..space];
-            var payload = space < 0 ? string.Empty : trimmed[(space + 1)..].Trim();
+            int space = trimmed.IndexOf(' ');
+            string command = space < 0 ? trimmed : trimmed[..space];
+            string payload = space < 0 ? string.Empty : trimmed[(space + 1)..].Trim();
 
             switch (command)
             {
@@ -219,8 +222,8 @@ public sealed class UpdateRouter : IUpdateRouter
     private async Task SendMenuAsync(
         ITelegramBotClient bot, long chatId, global::Telegram.Bot.Types.User from, string text, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
-        var kb = me.IsSuccess && me.Value is not null
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
+        ReplyKeyboardMarkup kb = me.IsSuccess && me.Value is not null
             ? ReplyKeyboards.Build(me.Value)
             : ReplyKeyboards.Fallback();
         await bot.SendMessage(chatId, text, replyMarkup: kb, cancellationToken: ct);
@@ -229,8 +232,8 @@ public sealed class UpdateRouter : IUpdateRouter
     private async Task SendHelpAsync(
         ITelegramBotClient bot, long chatId, global::Telegram.Bot.Types.User from, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
-        var kb = me.IsSuccess && me.Value is not null
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
+        ReplyKeyboardMarkup kb = me.IsSuccess && me.Value is not null
             ? ReplyKeyboards.Build(me.Value)
             : ReplyKeyboards.Fallback();
         await bot.SendMessage(chatId, HelpText(), replyMarkup: kb, cancellationToken: ct);
@@ -239,59 +242,59 @@ public sealed class UpdateRouter : IUpdateRouter
     private async Task HandleBecomeGuideAsync(
         ITelegramBotClient bot, long chatId, global::Telegram.Bot.Types.User from, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
         if (me.IsSuccess && me.Value?.IsGuide() == true)
         {
             await SendMenuAsync(bot, chatId, from, "Вы уже гид.", ct);
             return;
         }
 
-        var st = _conversations.Start(from.Id, BecomeGuideConversation.Id, BecomeGuideConversation.StepBio);
-        var kb = new InlineKeyboardMarkup(new[]
+        ConversationState st = _conversations.Start(from.Id, BecomeGuideConversation.Id, BecomeGuideConversation.StepBio);
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("⏭ Пропустить", "conversation:skip") },
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "conversation:cancel") }
         });
-        var sent = await bot.SendMessage(chatId, "Введите био (или ⏭ Пропустить):", replyMarkup: kb, cancellationToken: ct);
+        Message sent = await bot.SendMessage(chatId, "Введите био (или ⏭ Пропустить):", replyMarkup: kb, cancellationToken: ct);
         st.PromptMessageId = sent.MessageId;
     }
 
     private async Task StartEditFieldAsync(
         ITelegramBotClient bot, long chatId, long telegramId, string field, string prompt, CancellationToken ct)
     {
-        var st = _conversations.Start(telegramId, EditProfileConversation.Id, field);
-        var kb = new InlineKeyboardMarkup(new[]
+        ConversationState st = _conversations.Start(telegramId, EditProfileConversation.Id, field);
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "conversation:cancel") }
         });
-        var sent = await bot.SendMessage(chatId, prompt, replyMarkup: kb, cancellationToken: ct);
+        Message sent = await bot.SendMessage(chatId, prompt, replyMarkup: kb, cancellationToken: ct);
         st.PromptMessageId = sent.MessageId;
     }
 
     private async Task HandleProfileCardAsync(
         ITelegramBotClient bot, long chatId, global::Telegram.Bot.Types.User from, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
         if (!me.IsSuccess || me.Value is null)
         {
             await bot.SendMessage(chatId, $"Не удалось получить профиль: {me.Error}", cancellationToken: ct);
             return;
         }
 
-        var m = me.Value;
-        var roles = string.Join(", ", m.Roles);
-        var pub = m.IsProfilePublic ? "✅ публичный" : "🔒 приватный";
-        var phone = string.IsNullOrWhiteSpace(m.Phone) ? "—" : m.Phone;
-        var email = string.IsNullOrWhiteSpace(m.Email) ? "—" : m.Email;
+        MeDto m = me.Value;
+        string roles = string.Join(", ", m.Roles);
+        string pub = m.IsProfilePublic ? "✅ публичный" : "🔒 приватный";
+        string phone = string.IsNullOrWhiteSpace(m.Phone) ? "—" : m.Phone;
+        string email = string.IsNullOrWhiteSpace(m.Email) ? "—" : m.Email;
 
-        var text =
+        string text =
             $"👤 <b>{Escape(m.FullName)}</b> (@{Escape(m.Username)})\n" +
             $"Роли: {Escape(roles)}\n" +
             $"Телефон: {Escape(phone)}\n" +
             $"Email: {Escape(email)}\n" +
             $"Профиль: {pub}";
 
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[]
             {
@@ -312,8 +315,8 @@ public sealed class UpdateRouter : IUpdateRouter
     private async Task HandlePingAsync(
         ITelegramBotClient bot, long chatId, global::Telegram.Bot.Types.User from, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
-        var text = me.IsSuccess
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
+        string text = me.IsSuccess
             ? $"pong\nВы вошли как <b>{me.Value!.Username}</b> (id: <code>{me.Value.Id}</code>)"
             : $"pong\nНо API вернул ошибку: {me.Error} ({me.StatusCode})";
         await bot.SendMessage(chatId, text, parseMode: ParseMode.Html, cancellationToken: ct);
@@ -322,12 +325,12 @@ public sealed class UpdateRouter : IUpdateRouter
     private async Task SendPrivacyButtonsAsync(
         ITelegramBotClient bot, long chatId, global::Telegram.Bot.Types.User from, CancellationToken ct)
     {
-        var me = await _api.GetMeAsync(from.Id, from, ct);
-        var status = me.IsSuccess && me.Value is { } v
+        ApiResult<MeDto> me = await _api.GetMeAsync(from.Id, from, ct);
+        string status = me.IsSuccess && me.Value is { } v
             ? (v.IsProfilePublic ? "🌐 публичный" : "🔒 приватный")
             : "неизвестно";
 
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[]
             {
@@ -342,7 +345,7 @@ public sealed class UpdateRouter : IUpdateRouter
 
     private async Task SendDeleteButtonsAsync(ITelegramBotClient bot, long chatId, CancellationToken ct)
     {
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[]
             {
@@ -355,18 +358,22 @@ public sealed class UpdateRouter : IUpdateRouter
             replyMarkup: kb, cancellationToken: ct);
     }
 
-    private static string Escape(string? s) =>
-        (s ?? string.Empty)
+    private static string Escape(string? s)
+    {
+        return (s ?? string.Empty)
             .Replace("&", "&amp;")
             .Replace("<", "&lt;")
             .Replace(">", "&gt;");
+    }
 
-    private static string HelpText() =>
-        "GuidHub — помощь.\n\n" +
+    private static string HelpText()
+    {
+        return "GuidHub — помощь.\n\n" +
         "👤 Профиль — карточка и редактирование.\n" +
         "⭐ Стать гидом — создать профиль гида.\n" +
         "🧭 География — страны, регионы, города, локации.\n" +
         "🎫 Мои мероприятия — (для гидов) управление.\n" +
         "📅 Заявки — (для гидов) заявки на слоты.\n" +
         "📖 Помощь — этот текст.";
+    }
 }

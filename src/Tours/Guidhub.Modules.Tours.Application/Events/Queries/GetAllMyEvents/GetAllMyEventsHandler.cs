@@ -1,5 +1,4 @@
 using Guidhub.Modules.Tours.Application.Common;
-using Guidhub.Modules.Tours.Application.Events.Queries.GetGuideEvents;
 using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;

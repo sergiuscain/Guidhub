@@ -2,6 +2,7 @@ using Guidhub.Modules.Geography.Application.Commands.CreateChangeRequest;
 using Guidhub.Modules.Geography.Application.Commands.CreateLocation;
 using Guidhub.Modules.Geography.Application.Queries.Cities;
 using Guidhub.Modules.Geography.Application.Queries.Countries;
+using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
 using Guidhub.Modules.Geography.Application.Queries.GetMyChangeRequests;
 using Guidhub.Modules.Geography.Application.Queries.Locations;
 using Guidhub.Modules.Geography.Application.Queries.Regions;
@@ -112,13 +113,13 @@ public static class GeographyEndpoints
             IMediator mediator,
             CancellationToken ct) =>
                 {
-                    var userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
                                  ?? principal.FindFirst("sub")?.Value;
 
-                    if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+                    if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
                         return Results.Unauthorized();
 
-                    var result = await mediator.Send(new GetMyChangeRequestsQuery(userId), ct);
+                    List<ChangeRequestDto> result = await mediator.Send(new GetMyChangeRequestsQuery(userId), ct);
                     return Results.Ok(result);
                 })
         .WithSummary("Мои заявки на географию")

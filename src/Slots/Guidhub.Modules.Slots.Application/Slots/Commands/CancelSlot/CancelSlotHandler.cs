@@ -8,11 +8,14 @@ namespace Guidhub.Modules.Slots.Application.Slots.Commands.CancelSlot;
 public sealed class CancelSlotHandler : IRequestHandler<CancelSlotCommand, Unit>
 {
     private readonly ISlotsDbContext _db;
-    public CancelSlotHandler(ISlotsDbContext db) => _db = db;
+    public CancelSlotHandler(ISlotsDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<Unit> Handle(CancelSlotCommand request, CancellationToken ct)
     {
-        var slot = await _db.Slots.FirstOrDefaultAsync(
+        Slot? slot = await _db.Slots.FirstOrDefaultAsync(
             s => s.Id == request.SlotId && s.GuideId == request.GuideId, ct);
 
         if (slot == null)

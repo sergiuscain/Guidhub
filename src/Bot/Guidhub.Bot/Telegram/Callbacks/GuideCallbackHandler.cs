@@ -11,12 +11,15 @@ public sealed class GuideCallbackHandler : ICallbackHandler
 
     private readonly IConversationStore _conversations;
 
-    public GuideCallbackHandler(IConversationStore conversations) => _conversations = conversations;
+    public GuideCallbackHandler(IConversationStore conversations)
+    {
+        _conversations = conversations;
+    }
 
     public async Task HandleAsync(ITelegramBotClient bot, CallbackQuery cb, string[] args, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null) return;
-        var chatId = cb.Message.Chat.Id;
+        long chatId = cb.Message.Chat.Id;
 
         if (args.Length == 0 || args[0] != "become")
         {
@@ -24,14 +27,14 @@ public sealed class GuideCallbackHandler : ICallbackHandler
             return;
         }
 
-        var state = _conversations.Start(cb.From.Id, BecomeGuideConversation.Id, BecomeGuideConversation.StepBio);
+        ConversationState state = _conversations.Start(cb.From.Id, BecomeGuideConversation.Id, BecomeGuideConversation.StepBio);
 
-        var kb = new InlineKeyboardMarkup(new[]
+        InlineKeyboardMarkup kb = new InlineKeyboardMarkup(new[]
         {
             new[] { InlineKeyboardButton.WithCallbackData("⏭ Пропустить", "conversation:skip") },
             new[] { InlineKeyboardButton.WithCallbackData("❌ Отмена", "conversation:cancel") }
         });
-        var sent = await bot.SendMessage(chatId, "Введите био (или ⏭ Пропустить):", replyMarkup: kb, cancellationToken: ct);
+        Message sent = await bot.SendMessage(chatId, "Введите био (или ⏭ Пропустить):", replyMarkup: kb, cancellationToken: ct);
         state.PromptMessageId = sent.MessageId;
 
         await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct);

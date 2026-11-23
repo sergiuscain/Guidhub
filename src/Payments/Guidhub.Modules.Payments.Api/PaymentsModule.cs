@@ -22,8 +22,8 @@ public static class PaymentsModule
 
     public static async Task InitializePaymentsModuleAsync(this IServiceProvider services)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
+        using IServiceScope scope = services.CreateScope();
+        PaymentsDbContext db = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
         await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }

@@ -7,7 +7,10 @@ namespace Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
 public sealed class GetChangeRequestsHandler : IRequestHandler<GetChangeRequestsQuery, List<ChangeRequestDto>>
 {
     private readonly IGeographyDbContext _db;
-    public GetChangeRequestsHandler(IGeographyDbContext db) => _db = db;
+    public GetChangeRequestsHandler(IGeographyDbContext db)
+    {
+        _db = db;
+    }
 
     public async Task<List<ChangeRequestDto>> Handle(GetChangeRequestsQuery request, CancellationToken ct)
     {

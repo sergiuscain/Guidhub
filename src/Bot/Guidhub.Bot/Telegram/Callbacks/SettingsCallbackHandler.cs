@@ -11,14 +11,14 @@ public sealed class SettingsCallbackHandler : ICallbackHandler
     public async Task HandleAsync(ITelegramBotClient bot, CallbackQuery cb, string[] args, CancellationToken ct)
     {
         if (cb.From is null || cb.Message is null) return;
-        var chatId = cb.Message.Chat.Id;
+        long chatId = cb.Message.Chat.Id;
 
         if (args.Length == 0) { await bot.AnswerCallbackQuery(cb.Id, cancellationToken: ct); return; }
 
         switch (args[0])
         {
             case "privacy":
-                var kbP = new InlineKeyboardMarkup(new[]
+                InlineKeyboardMarkup kbP = new InlineKeyboardMarkup(new[]
                 {
                     new[]
                     {
@@ -30,7 +30,7 @@ public sealed class SettingsCallbackHandler : ICallbackHandler
                 break;
 
             case "delete":
-                var kbD = new InlineKeyboardMarkup(new[]
+                InlineKeyboardMarkup kbD = new InlineKeyboardMarkup(new[]
                 {
                     new[]
                     {

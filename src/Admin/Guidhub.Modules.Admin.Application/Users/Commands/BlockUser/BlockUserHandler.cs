@@ -16,7 +16,7 @@ public sealed class BlockUserHandler : IRequestHandler<BlockUserCommand, Unit>
 
     public async Task<Unit> Handle(BlockUserCommand request, CancellationToken ct)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.TargetUserId, ct);
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.TargetUserId, ct);
         if (user == null)
             throw new InvalidOperationException("User not found.");
 

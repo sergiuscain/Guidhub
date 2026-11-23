@@ -1,33 +1,26 @@
 using Guidhub.Api.Seed;
 using Guidhub.Modules.Accounts.Api;
 using Guidhub.Modules.Accounts.Application;
-using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetUserStatus;
 using Guidhub.Modules.Admin.Api;
 using Guidhub.Modules.Admin.Application;
 using Guidhub.Modules.Bookings.Api;
 using Guidhub.Modules.Bookings.Application;
-using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
 using Guidhub.Modules.Geography.Api;
 using Guidhub.Modules.Geography.Application;
-using Guidhub.Modules.Geography.Application.Queries.Countries;
 using Guidhub.Modules.Notifications.Api;
 using Guidhub.Modules.Notifications.Application;
 using Guidhub.Modules.Payments.Api;
 using Guidhub.Modules.Payments.Application;
-using Guidhub.Modules.Payments.Application.EventHandlers;
-using Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsPaid;
 using Guidhub.Modules.Slots.Api;
 using Guidhub.Modules.Slots.Application;
-using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 using Guidhub.Modules.Tours.Api;
 using Guidhub.Modules.Tours.Application;
-using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
-using Guidhub.Shared.Events;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 
@@ -111,26 +104,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
             OnTokenValidated = async context =>
             {
-                var userIdStr = context.Principal?.FindFirst("sub")?.Value
+                string? userIdStr = context.Principal?.FindFirst("sub")?.Value
                              ?? context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
-                if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+                if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
                 {
                     context.Fail("Invalid token payload.");
                     return;
                 }
 
-                var mediator = context.HttpContext.RequestServices.GetRequiredService<IMediator>();
+                IMediator mediator = context.HttpContext.RequestServices.GetRequiredService<IMediator>();
 
                 try
                 {
-                    var statusDto = await mediator.Send(new GetUserStatusQuery(userId));
+                    UserStatusDto statusDto = await mediator.Send(new GetUserStatusQuery(userId));
 
                     // Если пользователь заблокирован, мы НЕ рушим запрос, а просто 
                     // добавляем клейм, по которому [Authorize] поймет, что доступ запрещен.
                     if (statusDto.Status == "Blocked")
                     {
-                        var identity = (System.Security.Claims.ClaimsIdentity)context.Principal.Identity;
+                        ClaimsIdentity? identity = (System.Security.Claims.ClaimsIdentity)context.Principal.Identity;
                         identity.AddClaim(new System.Security.Claims.Claim("IsBlocked", "true"));
                         identity.AddClaim(new System.Security.Claims.Claim("BlockReason", statusDto.BlockReason ?? ""));
                     }
@@ -144,11 +137,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnForbidden = async context =>
             {
                 // Проверяем, есть ли у пользователя клейм блокировки
-                var isBlocked = context.HttpContext.User.HasClaim(c => c.Type == "IsBlocked" && c.Value == "true");
+                bool isBlocked = context.HttpContext.User.HasClaim(c => c.Type == "IsBlocked" && c.Value == "true");
 
                 if (isBlocked)
                 {
-                    var reason = context.HttpContext.User.FindFirst("BlockReason")?.Value ?? "Нарушение правил сервиса";
+                    string reason = context.HttpContext.User.FindFirst("BlockReason")?.Value ?? "Нарушение правил сервиса";
 
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     context.Response.ContentType = "application/json";

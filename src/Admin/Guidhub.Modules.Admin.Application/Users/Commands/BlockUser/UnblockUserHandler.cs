@@ -16,7 +16,7 @@ public sealed class UnblockUserHandler : IRequestHandler<UnblockUserCommand, Uni
 
     public async Task<Unit> Handle(UnblockUserCommand request, CancellationToken ct)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.TargetUserId, ct);
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.TargetUserId, ct);
         if (user == null)
             throw new InvalidOperationException("User not found.");
 
