@@ -3,6 +3,7 @@ using Guidhub.Modules.Bookings.Application.Bookings.Commands.CancelBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetGuideBookings;
+using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetUserBookings;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -50,6 +51,15 @@ public static class BookingsEndpoints
         })
         .WithSummary("Отменить заявку")
         .WithDescription("Клиент может отменить заявку до оплаты. Гид может отменить в любой момент.");
+
+        clientGroup.MapGet("/client", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            Guid clientId = GetUserId(principal);
+            List<UserBookingsDto> result = await mediator.Send(new GetUserBookingsQuery(clientId), ct);
+            return Results.Ok(result);
+        })
+        .WithSummary("Список заявок клиента")
+        .WithDescription("Все исходящие заявки от текущего клиента.");
 
         RouteGroupBuilder guideGroup = app.MapGroup("/api/v1/bookings")
             .RequireAuthorization("NotBlocked")
