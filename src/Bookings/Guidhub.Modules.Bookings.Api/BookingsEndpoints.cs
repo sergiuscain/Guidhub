@@ -1,4 +1,5 @@
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
+using Guidhub.Modules.Bookings.Application.Bookings.Commands.CancelBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetGuideBookings;
@@ -104,4 +105,3 @@ public static class BookingsEndpoints
         return userId;
     }
 }
-public sealed record CancelBookingRequest(string? Reason);
