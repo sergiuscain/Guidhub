@@ -24,47 +24,6 @@
       - [ ] Проверка Phone (формат)
       - [ ] Проверка, что AdultsCount + ChildrenCount <= Capacity слота (в связке с 9.2.1)
 
-### 10.2. Клиент пометил «Оплатил»
-
-  - tags: [payments, api]
-  - priority: medium
-
-### 10.3. Гид подтвердил оплату
-
-  - tags: [payments, api]
-  - priority: medium
-
-### 10.4. Возврат
-
-  - tags: [payments, api]
-  - priority: low
-
-### 11.1. NotificationLog + обработчики (заглушка)
-
-  - tags: [notifications, domain]
-  - priority: low
-  - defaultExpanded: false
-  - steps:
-      - [ ] NotificationLog в Notifications.Domain + DbContext
-      - [ ] Обработчики событий (пишут в БД, Channel = Log)
-      - [ ] NotificationsModule + Program.cs
-      - [ ] Коммит
-
-### 12.1. AuditLogs
-
-  - tags: [admin, domain]
-  - priority: low
-
-### 12.2. Блокировки пользователей/гидов
-
-  - tags: [admin, api]
-  - priority: low
-
-### 13.1. Настройка Hangfire
-
-  - tags: [infra, hangfire]
-  - priority: low
-
 ### 13.2. Ежедневная очистка DeletedAt
 
   - tags: [hangfire, accounts]
@@ -73,16 +32,6 @@
 ### 13.3. Сверка BookedCount
 
   - tags: [hangfire, slots]
-  - priority: low
-
-### 14.1. Фронтенд: каркас (React + TS + Vite)
-
-  - tags: [frontend]
-  - priority: low
-
-### 14.2. Фронтенд: аутентификация (Telegram Login Widget)
-
-  - tags: [frontend]
   - priority: low
 
 ### 15.1. Деплой: подготовка VPS
@@ -96,6 +45,47 @@
   - priority: low
 
 ## Выполнено
+
+### 12.1. AuditLogs
+
+  - tags: [admin, domain]
+  - priority: low
+
+### 13.1. Настройка Hangfire
+
+  - tags: [infra, hangfire]
+  - priority: low
+
+### 12.2. Блокировки пользователей/гидов
+
+  - tags: [admin, api]
+  - priority: low
+
+### 11.1. NotificationLog + обработчики (заглушка)
+
+  - tags: [notifications, domain]
+  - priority: low
+  - defaultExpanded: false
+  - steps:
+      - [x] NotificationLog в Notifications.Domain + DbContext
+      - [x] Обработчики событий (пишут в БД, Channel = Log)
+      - [x] NotificationsModule + Program.cs
+      - [x] Коммит
+
+### 10.4. Возврат
+
+  - tags: [payments, api]
+  - priority: low
+
+### 10.3. Гид подтвердил оплату
+
+  - tags: [payments, api]
+  - priority: medium
+
+### 10.2. Клиент пометил «Оплатил»
+
+  - tags: [payments, api]
+  - priority: medium
 
 ### 10.1. Сущности Payments + создание
 
