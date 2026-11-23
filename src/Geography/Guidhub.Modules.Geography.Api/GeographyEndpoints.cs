@@ -65,7 +65,7 @@ public static class GeographyEndpoints
     {
         RouteGroupBuilder securedGroup = app.MapGroup("/api/v1/geography")
             .RequireAuthorization("NotBlocked")
-            .WithTags("Geography (Secured)");
+            .WithTags("Geography (Guide)");
 
         securedGroup.MapPost("/cities/{cityId:int}/locations", async (
             int cityId,
