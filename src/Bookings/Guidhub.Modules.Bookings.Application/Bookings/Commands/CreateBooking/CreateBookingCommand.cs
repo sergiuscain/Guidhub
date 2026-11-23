@@ -13,5 +13,3 @@ public sealed record CreateBookingCommand(
     string? Comment,
     List<ChildDto> Children
 ) : IRequest<Guid>;
-
-public sealed record ChildDto(string FullName, DateOnly? DateOfBirth, Guid? SourceUserChildId);
