@@ -31,7 +31,7 @@ public sealed class DevLoginHandler : IRequestHandler<DevLoginCommand, Authentic
             user = User.Create(
                 telegramId: fakeTgId,
                 telegramUsername: null,
-                username: request.Username,
+                username: request.Username.ToLower(),
                 firstName: "Dev",
                 fullName: "Dev User",
                 phone: "+70000000000");
