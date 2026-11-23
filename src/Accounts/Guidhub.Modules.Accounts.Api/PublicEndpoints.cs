@@ -1,3 +1,4 @@
+using Guidhub.Modules.Accounts.Application.Guides.Queries.GetPublicGuideProfile;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetPublicProfile;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
@@ -27,6 +28,21 @@ public static class PublicEndpoints
         })
         .WithSummary("Получить публичный профиль пользователя")
         .WithDescription("Возвращает профиль по username, если он не скрыт настройками приватности.");
+
+        group.MapGet("/guides/{username}", async (string username, IMediator mediator, CancellationToken ct) =>
+        {
+            try
+            {
+                PublicGuideProfileDto result = await mediator.Send(new GetPublicGuideProfileQuery(username), ct);
+                return Results.Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Results.NotFound(new { error = ex.Message });
+            }
+        })
+        .WithSummary("Получить публичный профиль гида")
+        .WithDescription("Возвращает публичный профиль гида (Bio, реквизиты, тариф) по username. 404, если пользователь не найден, заблокирован, профиль скрыт или он не является активным гидом.");
 
         return app;
     }
