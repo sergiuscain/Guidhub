@@ -23,7 +23,6 @@ public static class BookingsModule
     {
         using IServiceScope scope = services.CreateScope();
         BookingsDbContext db = scope.ServiceProvider.GetRequiredService<BookingsDbContext>();
-        await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }
 

@@ -23,7 +23,6 @@ public static class NotificationsModule
     {
         using IServiceScope scope = services.CreateScope();
         NotificationsDbContext db = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
-        await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }
 

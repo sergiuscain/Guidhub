@@ -24,7 +24,6 @@ public static class PaymentsModule
     {
         using IServiceScope scope = services.CreateScope();
         PaymentsDbContext db = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
-        await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }
 

@@ -23,7 +23,6 @@ public static class ToursModule
     {
         using IServiceScope scope = services.CreateScope();
         ToursDbContext db = scope.ServiceProvider.GetRequiredService<ToursDbContext>();
-        await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }
 

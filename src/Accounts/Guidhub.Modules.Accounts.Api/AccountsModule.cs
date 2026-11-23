@@ -33,7 +33,6 @@ public static class AccountsModule
     {
         using IServiceScope scope = services.CreateScope();
         AccountsDbContext db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
-        await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync(); // TODO: replace with Migrate() before deploy
     }
 

@@ -23,7 +23,6 @@ public static class SlotsModule
     {
         using IServiceScope scope = services.CreateScope();
         SlotsDbContext db = scope.ServiceProvider.GetRequiredService<SlotsDbContext>();
-        await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }
 

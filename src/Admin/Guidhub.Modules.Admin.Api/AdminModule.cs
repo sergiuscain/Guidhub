@@ -23,7 +23,6 @@ public static class AdminModule
     {
         using IServiceScope scope = services.CreateScope();
         AdminDbContext db = scope.ServiceProvider.GetRequiredService<AdminDbContext>();
-        await db.Database.EnsureDeletedAsync(); // TODO: remove before deploy
         await db.Database.EnsureCreatedAsync();
     }
 
