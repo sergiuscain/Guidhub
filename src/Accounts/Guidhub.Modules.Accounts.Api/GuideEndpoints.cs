@@ -17,11 +17,7 @@ public static class GuideEndpoints
 
         group.MapPost("/become", async (BecomeGuideDto dto, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                         ?? principal.FindFirst("sub")?.Value;
-
-            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-                return Results.Unauthorized();
+            Guid userId = principal.GetUserId();
 
             BecomeGuideCommand command = new BecomeGuideCommand(userId, dto.Bio ?? string.Empty, dto.PaymentDetails ?? string.Empty);
             await mediator.Send(command, ct);
