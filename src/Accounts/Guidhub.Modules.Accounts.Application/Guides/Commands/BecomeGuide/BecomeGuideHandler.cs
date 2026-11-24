@@ -28,11 +28,7 @@ public sealed class BecomeGuideHandler : IRequestHandler<BecomeGuideCommand, Uni
             throw new InvalidOperationException("User is already a guide.");
 
         // 3. Создаем профиль гида
-        Guide guide = Guide.Create(request.UserId, request.PaymentDetails);
-
-        // Присваиваем Bio (в твоем классе Guide его надо сделать сеттером или добавить метод)
-        // Предполагаем, что в Guide есть свойство Bio и оно доступно для установки внутри модуля
-        typeof(Guide).GetProperty("Bio")?.SetValue(guide, request.Bio);
+        Guide guide = Guide.Create(request.UserId, request.PaymentDetails, request.Bio);
 
         _db.Guides.Add(guide);
 

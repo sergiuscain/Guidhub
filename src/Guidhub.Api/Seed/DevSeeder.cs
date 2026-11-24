@@ -33,8 +33,7 @@ public static class DevSeeder
             accountsDb.UserRoles.Add(new UserRole { UserId = dev.Id, RoleId = 3, AssignedAt = DateTime.UtcNow }); // Moderator
             accountsDb.UserRoles.Add(new UserRole { UserId = dev.Id, RoleId = 4, AssignedAt = DateTime.UtcNow }); // Admin
 
-            Guide guide = Guide.Create(dev.Id, "СБП: +79990000001");
-            guide.UpdateBio("Профессиональный dev");
+            Guide guide = Guide.Create(dev.Id, "СБП: +79990000001", "Профессиональный dev");
             accountsDb.Guides.Add(guide);
         }
         await accountsDb.SaveChangesAsync();

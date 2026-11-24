@@ -8,7 +8,7 @@ public enum SubscriptionTier { Free, Plus, Pro }
 public sealed class Guide : AggregateRoot
 {
     public Guid UserId { get; private set; }
-    public string? Bio { get; private set; }
+    public string Bio { get; private set; }
     public string PaymentDetails { get; private set; } = default!;
     public SubscriptionTier SubscriptionTier { get; private set; } = SubscriptionTier.Free;
     public GuideStatus Status { get; private set; } = GuideStatus.Active;
@@ -18,19 +18,22 @@ public sealed class Guide : AggregateRoot
 
     private Guide() { }
 
-    public static Guide Create(Guid userId, string paymentDetails)
+    public static Guide Create(Guid userId, string paymentDetails, string bio)
     {
         return new Guide
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            Bio = bio,
             PaymentDetails = paymentDetails,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
     }
-    public void UpdateBio(string bio)
+    public void UpdateProfile(string bio, string paymentDetails)
     {
         Bio = bio;
+        PaymentDetails = paymentDetails;
+        UpdatedAt = DateTime.UtcNow;
     }
 }
