@@ -50,12 +50,21 @@ public static class GuideEndpoints
         {
             Guid userId = principal.GetUserId();
 
-            if (string.IsNullOrWhiteSpace(dto.Bio) || string.IsNullOrWhiteSpace(dto.PaymentDetails))
-                return Results.BadRequest(new { error = "Bio and PaymentDetails are required." });
+            const int minLength = 10;
+            const int maxLength = 1000;
+
+            string? bio = dto.Bio?.Trim();
+            string? paymentDetails = dto.PaymentDetails?.Trim();
+
+            if (bio is null || bio.Length < minLength || bio.Length > maxLength)
+                return Results.BadRequest(new { error = $"Bio must be between {minLength} and {maxLength} characters." });
+
+            if (paymentDetails is null || paymentDetails.Length < minLength || paymentDetails.Length > maxLength)
+                return Results.BadRequest(new { error = $"PaymentDetails must be between {minLength} and {maxLength} characters." });
 
             try
             {
-                UpdateMyGuideProfileCommand command = new UpdateMyGuideProfileCommand(userId, dto.Bio, dto.PaymentDetails);
+                UpdateMyGuideProfileCommand command = new UpdateMyGuideProfileCommand(userId, bio, paymentDetails);
                 MyGuideProfileDto result = await mediator.Send(command, ct);
                 return Results.Ok(result);
             }
@@ -65,7 +74,7 @@ public static class GuideEndpoints
             }
         })
         .WithSummary("Обновить мой профиль гида")
-        .WithDescription("Обновляет Bio и реквизиты для перевода текущего авторизованного гида. 400 при пустых полях, 404 если у пользователя нет записи гида.");
+        .WithDescription("Обновляет Bio и реквизиты для перевода текущего авторизованного гида. Bio и PaymentDetails — от 10 до 1000 символов. 400 при невалидных полях, 404 если у пользователя нет записи гида.");
 
         return app;
     }
