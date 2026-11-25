@@ -2,6 +2,7 @@ using Guidhub.Modules.Accounts.Application.Users.Commands.BlockUser;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetUserRoles;
 using Guidhub.Modules.Admin.Application.Common;
 using Guidhub.Modules.Admin.Domain.Audit;
+using Guidhub.Modules.Geography.Application.Commands.CreateCountry;
 using Guidhub.Modules.Geography.Application.Commands.ReviewChangeRequest;
 using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
 using MediatR;
@@ -128,6 +129,16 @@ public static class AdminEndpoints
             return Results.NoContent();
         })
         .WithSummary("Рассмотреть заявку на географию");
+
+        group.MapPost("/countries", async (CreateCountryRequest request, IMediator mediator, CancellationToken ct) =>
+        {
+            CreateCountryCommand command = new CreateCountryCommand(request.Name ?? string.Empty, request.Code ?? string.Empty);
+            int countryId = await mediator.Send(command, ct);
+
+            return Results.Ok(new { countryId });
+        })
+        .WithSummary("Создать страну")
+        .WithDescription("Создает страну вручную (Admin/Moderator). Name до 128 символов, Code — ISO 3166-1 alpha-2 (2 символа, уникальный). 400 при невалидных полях, 409 если код уже существует.");
 
         return app;
     }
