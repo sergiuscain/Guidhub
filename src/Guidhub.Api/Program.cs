@@ -17,6 +17,7 @@ using Guidhub.Modules.Slots.Api;
 using Guidhub.Modules.Slots.Application;
 using Guidhub.Modules.Tours.Api;
 using Guidhub.Modules.Tours.Application;
+using Guidhub.Shared.Exceptions;
 using Hangfire;
 using Hangfire.PostgreSql;
 using MediatR;
@@ -51,6 +52,8 @@ builder.Services.AddCors(options =>
               .AllowCredentials();
     });
 });
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 builder.Services.AddAccountsModule(builder.Configuration);
 builder.Services.AddGeographyModule(builder.Configuration);
@@ -185,7 +188,7 @@ builder.Services.AddHangfireServer();
 // ------------------------------------
 
 WebApplication app = builder.Build();
-
+app.UseExceptionHandler();
 await app.Services.InitializeAccountsModuleAsync();
 await app.Services.InitializeGeographyModuleAsync();
 await app.Services.InitializeToursModuleAsync();
