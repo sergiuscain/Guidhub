@@ -19,8 +19,12 @@ public sealed class DevLoginHandler : IRequestHandler<DevLoginCommand, Authentic
 
     public async Task<AuthenticateWithTelegramResult> Handle(DevLoginCommand request, CancellationToken ct)
     {
-        // Ищем пользователя по username
-        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Username == request.Username, ct);
+        if (string.IsNullOrWhiteSpace(request.Username))
+            throw new ArgumentException("Username is required.");
+
+        string username = request.Username.Trim().ToLowerInvariant();
+
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Username == username, ct);
         bool isNew = false;
 
         if (user == null)
@@ -31,7 +35,7 @@ public sealed class DevLoginHandler : IRequestHandler<DevLoginCommand, Authentic
             user = User.Create(
                 telegramId: fakeTgId,
                 telegramUsername: null,
-                username: request.Username.ToLower(),
+                username: username,
                 firstName: "Dev",
                 fullName: "Dev User",
                 phone: "+70000000000");

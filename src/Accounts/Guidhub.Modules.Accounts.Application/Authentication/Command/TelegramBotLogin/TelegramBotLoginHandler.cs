@@ -28,7 +28,7 @@ public sealed class TelegramBotLoginHandler
         {
             string username = string.IsNullOrWhiteSpace(request.Username)
                 ? $"user_{request.TelegramId}"
-                : request.Username.ToLower();
+                : request.Username.Trim().ToLowerInvariant();
 
             // Коллизия: если username занят другим telegramId — добавляем суффикс
             string baseUsername = username;

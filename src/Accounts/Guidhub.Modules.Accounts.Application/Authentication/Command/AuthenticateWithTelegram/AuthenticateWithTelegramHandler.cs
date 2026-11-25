@@ -1,6 +1,7 @@
 using Guidhub.Modules.Accounts.Application.Common;
 using Guidhub.Modules.Accounts.Domain.Users;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Guidhub.Modules.Accounts.Application.Authentication.Command.AuthenticateWithTelegram;
 
@@ -28,14 +29,22 @@ public sealed class AuthenticateWithTelegramHandler
         if (!_telegram.Validate(request.Data))
             throw new UnauthorizedAccessException("Invalid Telegram auth data.");
 
-        User? user = _db.Users.FirstOrDefault(u => u.TelegramId == request.Data.Id);
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.TelegramId == request.Data.Id, ct);
         bool isNew = false;
 
         if (user is null)
         {
             string username = string.IsNullOrWhiteSpace(request.Data.Username)
                 ? $"tg_{request.Data.Id}"
-                : request.Data.Username;
+                : request.Data.Username.Trim().ToLowerInvariant();
+
+            // Коллизия: если username занят другим telegramId — добавляем суффикс
+            string baseUsername = username;
+            int suffix = 2;
+            while (await _db.Users.AnyAsync(u => u.Username == username, ct))
+            {
+                username = $"{baseUsername}_{suffix++}";
+            }
 
             user = User.Create(
                 telegramId: request.Data.Id,
@@ -51,11 +60,11 @@ public sealed class AuthenticateWithTelegramHandler
             isNew = true;
         }
 
-        List<string> roles = _db.UserRoles
+        List<string> roles = await _db.UserRoles
             .Where(ur => ur.UserId == user.Id)
             .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
-            .ToList();
-        // TODO : Publish event. Сообщить, что был выполнен вход на сайт через телеграм. (можно в телеграм боте сообщить или по почте в будущем)
+            .ToListAsync(ct);
+
         string token = _tokens.CreateToken(user, roles);
         return new AuthenticateWithTelegramResult(token, user.Id, user.Username, isNew);
     }
