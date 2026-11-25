@@ -28,5 +28,10 @@ public sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
         builder.HasIndex(x => new { x.CityId, x.NormalizedName })
             .IsUnique()
             .HasFilter("\"IsActive\" = true");
+
+        builder.HasOne(x => x.City)
+            .WithMany(r => r.Locations)
+            .HasForeignKey(x => x.CityId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
