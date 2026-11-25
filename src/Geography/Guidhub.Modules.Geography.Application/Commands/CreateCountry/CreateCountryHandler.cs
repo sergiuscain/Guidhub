@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Guidhub.Modules.Geography.Application.Commands.CreateCountry;
 
-public sealed class CreateCountryHandler : IRequestHandler<CreateCountryCommand, int>
+public sealed class CreateCountryHandler : IRequestHandler<CreateCountryCommand, Guid>
 {
     private readonly IGeographyDbContext _db;
 
@@ -14,7 +14,7 @@ public sealed class CreateCountryHandler : IRequestHandler<CreateCountryCommand,
         _db = db;
     }
 
-    public async Task<int> Handle(CreateCountryCommand request, CancellationToken ct)
+    public async Task<Guid> Handle(CreateCountryCommand request, CancellationToken ct)
     {
         // 1. Валидация обязательных полей
         if (string.IsNullOrWhiteSpace(request.Name))

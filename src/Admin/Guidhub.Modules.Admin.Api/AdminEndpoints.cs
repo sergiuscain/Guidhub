@@ -133,7 +133,7 @@ public static class AdminEndpoints
         group.MapPost("/countries", async (CreateCountryRequest request, IMediator mediator, CancellationToken ct) =>
         {
             CreateCountryCommand command = new CreateCountryCommand(request.Name ?? string.Empty, request.Code ?? string.Empty);
-            int countryId = await mediator.Send(command, ct);
+            Guid countryId = await mediator.Send(command, ct);
 
             return Results.Ok(new { countryId });
         })

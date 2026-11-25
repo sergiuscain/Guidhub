@@ -39,7 +39,6 @@ public sealed class CreateLocationHandler : IRequestHandler<CreateLocationComman
             Name = request.Name,
             NormalizedName = normalizedName,
             Description = request.Description,
-            CreatedByUserId = request.UserId,
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow

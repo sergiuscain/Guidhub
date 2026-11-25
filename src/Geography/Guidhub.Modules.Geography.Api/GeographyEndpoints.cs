@@ -36,7 +36,7 @@ public static class GeographyEndpoints
         .WithSummary("Список стран")
         .WithDescription("Возвращает все активные страны.");
 
-        group.MapGet("/countries/{countryId:int}/regions", async (int countryId, IMediator mediator, CancellationToken ct) =>
+        group.MapGet("/countries/{countryId:Guid}/regions", async (Guid countryId, IMediator mediator, CancellationToken ct) =>
         {
             List<RegionDto> result = await mediator.Send(new GetRegionsByCountryQuery(countryId), ct);
             return Results.Ok(result);
@@ -44,7 +44,7 @@ public static class GeographyEndpoints
         .WithSummary("Регионы страны")
         .WithDescription("Возвращает активные регионы для указанной страны.");
 
-        group.MapGet("/regions/{regionId:int}/cities", async (int regionId, IMediator mediator, CancellationToken ct) =>
+        group.MapGet("/regions/{regionId:Guid}/cities", async (Guid regionId, IMediator mediator, CancellationToken ct) =>
         {
             List<CityDto> result = await mediator.Send(new GetCitiesByRegionQuery(regionId), ct);
             return Results.Ok(result);
@@ -52,7 +52,7 @@ public static class GeographyEndpoints
         .WithSummary("Города региона")
         .WithDescription("Возвращает активные города для указанного региона.");
 
-        group.MapGet("/cities/{cityId:int}/locations", async (int cityId, IMediator mediator, CancellationToken ct) =>
+        group.MapGet("/cities/{cityId:Guid}/locations", async (Guid cityId, IMediator mediator, CancellationToken ct) =>
         {
             List<LocationDto> result = await mediator.Send(new GetLocationsByCityQuery(cityId), ct);
             return Results.Ok(result);
@@ -67,8 +67,8 @@ public static class GeographyEndpoints
             .RequireAuthorization("NotBlocked")
             .WithTags("Geography (Guide)");
 
-        securedGroup.MapPost("/cities/{cityId:int}/locations", async (
-            int cityId,
+        securedGroup.MapPost("/cities/{cityId:Guid}/locations", async (
+            Guid cityId,
             CreateLocationRequest request,
             ClaimsPrincipal principal,
             IMediator mediator,
