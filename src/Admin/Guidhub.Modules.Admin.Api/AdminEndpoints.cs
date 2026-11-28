@@ -3,6 +3,7 @@ using Guidhub.Modules.Accounts.Application.Users.Queries.GetUserRoles;
 using Guidhub.Modules.Admin.Application.Common;
 using Guidhub.Modules.Admin.Domain.Audit;
 using Guidhub.Modules.Geography.Application.Commands.CreateCountry;
+using Guidhub.Modules.Geography.Application.Commands.CreateRegion;
 using Guidhub.Modules.Geography.Application.Commands.ReviewChangeRequest;
 using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
 using Guidhub.Shared.Extensions;
@@ -141,9 +142,20 @@ public static class AdminEndpoints
         .WithSummary("Создать страну")
         .WithDescription("Создает страну вручную (Admin/Moderator). Name до 128 символов, Code — ISO 3166-1 alpha-2 (2 символа, уникальный). 400 при невалидных полях, 409 если код уже существует.");
 
+        group.MapPost("/regions", async (CreateRegionRequest request, IMediator mediator, CancellationToken ct) =>
+        {
+            CreateRegionCommand command = new CreateRegionCommand(request.CountryId, request.Name ?? string.Empty);
+            Guid regionId = await mediator.Send(command, ct);
+
+            return Results.Ok(new { regionId });
+        })
+        .WithSummary("Создать регион")
+        .WithDescription("Создает регион вручную (Admin/Moderator). Name от 2 до 128 символов, уникален в рамках страны. 400 при невалидных полях, 404 если страна не найдена, 409 если регион с таким названием уже есть в стране.");
+
         return app;
     }
 }
 
 public sealed record BlockUserRequest(string Reason);
 public sealed record ReviewRequestDto(bool IsApproved, string? Comment);
+public sealed record CreateRegionRequest(Guid CountryId, string? Name);
