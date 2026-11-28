@@ -1,4 +1,5 @@
 using Guidhub.Modules.Geography.Application.Common;
+using Guidhub.Modules.Geography.Domain;
 using Guidhub.Modules.Geography.Domain.Locations;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,32 +17,40 @@ public sealed class CreateLocationHandler : IRequestHandler<CreateLocationComman
 
     public async Task<Guid> Handle(CreateLocationCommand request, CancellationToken ct)
     {
-        // 1. Проверяем, существует ли город
+        // 1. Валидация имени: от 5 до 25 символов
+        if (string.IsNullOrWhiteSpace(request.Name))
+            throw new ArgumentException("Location name is required.");
+
+        string name = request.Name.Trim();
+        if (name.Length < 5 || name.Length > 25)
+            throw new ArgumentException("Location name must be between 5 and 25 characters.");
+
+        // 2. Город существует и активен
         bool cityExists = await _db.Cities.AnyAsync(c => c.Id == request.CityId && c.IsActive, ct);
         if (!cityExists)
-            throw new InvalidOperationException("City not found or inactive.");
+            throw new KeyNotFoundException("City not found or inactive.");
 
-        // 2. Нормализуем имя для поиска дублей (lowercase, без пробелов)
-        string normalizedName = request.Name.ToLowerInvariant().Replace(" ", "");
+        // 3. Нормализация и проверка дубля в городе
+        string normalizedName = GeographyNormalizer.Normalize(name);
 
-        // 3. Проверяем на дубликат в этом городе
         bool duplicate = await _db.Locations
             .AnyAsync(l => l.CityId == request.CityId && l.NormalizedName == normalizedName && l.IsActive, ct);
 
         if (duplicate)
             throw new InvalidOperationException("Location with this name already exists in this city.");
 
-        // 4. Создаем локацию
+        // 4. Создание
+        DateTime now = DateTime.UtcNow;
         Location location = new Location
         {
             Id = Guid.NewGuid(),
             CityId = request.CityId,
-            Name = request.Name,
+            Name = name,
             NormalizedName = normalizedName,
-            Description = request.Description,
+            Description = request.Description?.Trim(),
             IsActive = true,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = now,
+            UpdatedAt = now
         };
 
         _db.Locations.Add(location);
