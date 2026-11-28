@@ -1,6 +1,7 @@
 using Guidhub.Modules.Accounts.Application.Guides.Commands.BecomeGuide;
 using Guidhub.Modules.Accounts.Application.Guides.Commands.UpdateMyGuideProfile;
 using Guidhub.Modules.Accounts.Application.Guides.Queries.GetMyGuideProfile;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

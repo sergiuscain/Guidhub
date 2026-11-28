@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Guidhub.Modules.Accounts.Api;
+namespace Guidhub.Shared.Extensions;
 
 public static class ClaimsPrincipalExtensions
 {

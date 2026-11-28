@@ -3,6 +3,7 @@ using Guidhub.Modules.Accounts.Application.Users.Commands.DeleteMyProfile;
 using Guidhub.Modules.Accounts.Application.Users.Commands.TogglePrivacy;
 using Guidhub.Modules.Accounts.Application.Users.Commands.UpdateMyProfile;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetMyProfile;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

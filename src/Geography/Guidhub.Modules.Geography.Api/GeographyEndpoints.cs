@@ -6,6 +6,7 @@ using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
 using Guidhub.Modules.Geography.Application.Queries.GetMyChangeRequests;
 using Guidhub.Modules.Geography.Application.Queries.Locations;
 using Guidhub.Modules.Geography.Application.Queries.Regions;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -74,11 +75,7 @@ public static class GeographyEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                            ?? principal.FindFirst("sub")?.Value;
-
-            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-                return Results.Unauthorized();
+            Guid userId = principal.GetUserId();
 
             CreateLocationCommand command = new CreateLocationCommand(userId, cityId, request.Name, request.Description);
             Guid locationId = await mediator.Send(command, ct);
@@ -94,11 +91,7 @@ public static class GeographyEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                            ?? principal.FindFirst("sub")?.Value;
-
-            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-                return Results.Unauthorized();
+            Guid userId = principal.GetUserId();
 
             CreateChangeRequestCommand command = new CreateChangeRequestCommand(userId, request.RequestedText, request.Comment);
             Guid requestId = await mediator.Send(command, ct);
@@ -113,11 +106,7 @@ public static class GeographyEndpoints
             IMediator mediator,
             CancellationToken ct) =>
                 {
-                    string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                                 ?? principal.FindFirst("sub")?.Value;
-
-                    if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-                        return Results.Unauthorized();
+                    Guid userId = principal.GetUserId();
 
                     List<ChangeRequestDto> result = await mediator.Send(new GetMyChangeRequestsQuery(userId), ct);
                     return Results.Ok(result);

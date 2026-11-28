@@ -2,6 +2,7 @@ using Guidhub.Modules.Payments.Application.Payments.Commands.ConfirmPayment;
 using Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsPaid;
 using Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsRefunded;
 using Guidhub.Modules.Payments.Domain.Payments;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -25,7 +26,7 @@ public static class PaymentsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             await mediator.Send(new MarkPaymentAsPaidCommand(paymentId, userId), ct);
             return Results.NoContent();
         })
@@ -38,7 +39,7 @@ public static class PaymentsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
                 {
-                    Guid userId = GetUserId(principal);
+                    Guid userId = principal.GetUserId();
 
                     // Проверяем роль из токена
                     string? role = principal.FindFirst(ClaimTypes.Role)?.Value;
@@ -65,7 +66,7 @@ public static class PaymentsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             await mediator.Send(new ConfirmPaymentCommand(paymentId, guideId), ct);
             return Results.NoContent();
         })
@@ -73,16 +74,5 @@ public static class PaymentsEndpoints
         .WithDescription("Гид подтверждает, что деньги действительно пришли. Статус платежа становится Confirmed.");
 
         return app;
-    }
-
-    private static Guid GetUserId(ClaimsPrincipal principal)
-    {
-        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                     ?? principal.FindFirst("sub")?.Value;
-
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-            throw new UnauthorizedAccessException("Invalid token.");
-
-        return userId;
     }
 }

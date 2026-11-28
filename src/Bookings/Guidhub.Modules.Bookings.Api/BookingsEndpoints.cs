@@ -4,6 +4,7 @@ using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetGuideBookings;
 using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetUserBookings;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -26,7 +27,7 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid clientUserId = GetUserId(principal);
+            Guid clientUserId = principal.GetUserId();
             CreateBookingCommand command = new CreateBookingCommand(
                 clientUserId, request.SlotId, request.EventId, request.GuideId,
                 request.AdultsCount, request.ChildrenCount, request.Phone,
@@ -45,7 +46,7 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid userId = GetUserId(principal);
+            Guid userId = principal.GetUserId();
             await mediator.Send(new CancelBookingCommand(bookingId, userId), ct);
             return Results.NoContent();
         })
@@ -54,7 +55,7 @@ public static class BookingsEndpoints
 
         clientGroup.MapGet("/client", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid clientId = GetUserId(principal);
+            Guid clientId = principal.GetUserId();
             List<UserBookingsDto> result = await mediator.Send(new GetUserBookingsQuery(clientId), ct);
             return Results.Ok(result);
         })
@@ -67,7 +68,7 @@ public static class BookingsEndpoints
 
         guideGroup.MapGet("/guide", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             List<GuideBookingDto> result = await mediator.Send(new GetGuideBookingsQuery(guideId), ct);
             return Results.Ok(result);
         })
@@ -80,7 +81,7 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             await mediator.Send(new ApproveBookingCommand(bookingId, guideId), ct);
             return Results.NoContent();
         })
@@ -94,7 +95,7 @@ public static class BookingsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             await mediator.Send(new RejectBookingCommand(bookingId, guideId, request.Reason), ct);
             return Results.NoContent();
         })
@@ -102,16 +103,5 @@ public static class BookingsEndpoints
         .WithDescription("Гид отклоняет заявку с указанием причины.");
 
         return app;
-    }
-
-    private static Guid GetUserId(ClaimsPrincipal principal)
-    {
-        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                     ?? principal.FindFirst("sub")?.Value;
-
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-            throw new UnauthorizedAccessException("Invalid token.");
-
-        return userId;
     }
 }

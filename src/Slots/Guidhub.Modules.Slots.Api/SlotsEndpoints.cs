@@ -2,6 +2,7 @@ using Guidhub.Modules.Slots.Application.Slots.Commands.CancelSlot;
 using Guidhub.Modules.Slots.Application.Slots.Commands.CreateSlot;
 using Guidhub.Modules.Slots.Application.Slots.Queries.GetMySlots;
 using Guidhub.Modules.Slots.Application.Slots.Queries.GetPublicSlots;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -45,7 +46,7 @@ public static class SlotsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             List<MySlotDto> result = await mediator.Send(new GetMySlotsQuery(eventId, guideId), ct);
             return Results.Ok(result);
         })
@@ -59,7 +60,7 @@ public static class SlotsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             CreateSlotCommand command = new CreateSlotCommand(guideId, eventId, request.StartsAt, request.Capacity);
             Guid slotId = await mediator.Send(command, ct);
             return Results.Ok(new { slotId });
@@ -73,22 +74,11 @@ public static class SlotsEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             await mediator.Send(new CancelSlotCommand(slotId, guideId), ct);
             return Results.NoContent();
         })
         .WithSummary("Отменить слот")
         .WithDescription("Помечает слот как отмененный. Все заявки на этот слот также отменяются.");
-    }
-
-    private static Guid GetUserId(ClaimsPrincipal principal)
-    {
-        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                     ?? principal.FindFirst("sub")?.Value;
-
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-            throw new UnauthorizedAccessException("Invalid token.");
-
-        return userId;
     }
 }

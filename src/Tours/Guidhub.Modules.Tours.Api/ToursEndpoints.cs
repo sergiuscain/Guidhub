@@ -6,6 +6,7 @@ using Guidhub.Modules.Tours.Application.Events.Queries.GetGuideEvents;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetMyEvent;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetPublicEvent;
 using Guidhub.Modules.Tours.Domain.Events;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -60,7 +61,7 @@ public static class ToursEndpoints
 
         group.MapGet("/events/my", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             List<Event> result = await mediator.Send(new GetAllMyEventsQuery(guideId), ct);
             return Results.Ok(result);
         })
@@ -69,7 +70,7 @@ public static class ToursEndpoints
 
         group.MapGet("/events/my/{eventId:guid}", async (Guid eventId, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             Event result = await mediator.Send(new GetMyEventQuery(guideId, eventId), ct);
             return Results.Ok(result);
         })
@@ -82,7 +83,7 @@ public static class ToursEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             CreateEventCommand command = new CreateEventCommand(
                 guideId, request.CountryId, request.RegionId, request.CityId,
                 request.LocationId, request.Title, request.Description,
@@ -100,7 +101,7 @@ public static class ToursEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             await mediator.Send(new PublishEventCommand(eventId, guideId), ct);
             return Results.NoContent();
         })
@@ -113,22 +114,11 @@ public static class ToursEndpoints
             IMediator mediator,
             CancellationToken ct) =>
         {
-            Guid guideId = GetUserId(principal);
+            Guid guideId = principal.GetUserId();
             await mediator.Send(new DeleteEventCommand(eventId, guideId), ct);
             return Results.NoContent();
         })
         .WithSummary("Удалить мероприятие")
         .WithDescription("Помечает мероприятие как удаленное (Soft-delete).");
-    }
-
-    private static Guid GetUserId(ClaimsPrincipal principal)
-    {
-        string? userIdStr = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                     ?? principal.FindFirst("sub")?.Value;
-
-        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out Guid userId))
-            throw new UnauthorizedAccessException("Invalid token.");
-
-        return userId;
     }
 }

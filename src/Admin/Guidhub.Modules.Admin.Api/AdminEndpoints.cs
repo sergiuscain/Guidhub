@@ -5,6 +5,7 @@ using Guidhub.Modules.Admin.Domain.Audit;
 using Guidhub.Modules.Geography.Application.Commands.CreateCountry;
 using Guidhub.Modules.Geography.Application.Commands.ReviewChangeRequest;
 using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
+using Guidhub.Shared.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -29,7 +30,7 @@ public static class AdminEndpoints
             IAdminDbContext adminDb,
             CancellationToken ct) =>
         {
-            Guid adminId = GetUserId(principal);
+            Guid adminId = principal.GetUserId();
 
             List<string> targetRoles = await mediator.Send(new GetUserRolesQuery(userId), ct);
 
@@ -71,7 +72,7 @@ public static class AdminEndpoints
             IAdminDbContext adminDb,
             CancellationToken ct) =>
         {
-            Guid adminId = GetUserId(principal);
+            Guid adminId = principal.GetUserId();
 
             await mediator.Send(new UnblockUserCommand(userId), ct);
 
@@ -108,7 +109,7 @@ public static class AdminEndpoints
             IAdminDbContext adminDb,
             CancellationToken ct) =>
         {
-            Guid adminId = GetUserId(principal);
+            Guid adminId = principal.GetUserId();
 
             await mediator.Send(new ReviewChangeRequestCommand(requestId, adminId, request.IsApproved, request.Comment), ct);
 
@@ -141,12 +142,6 @@ public static class AdminEndpoints
         .WithDescription("Создает страну вручную (Admin/Moderator). Name до 128 символов, Code — ISO 3166-1 alpha-2 (2 символа, уникальный). 400 при невалидных полях, 409 если код уже существует.");
 
         return app;
-    }
-
-    private static Guid GetUserId(ClaimsPrincipal principal)
-    {
-        string? sub = principal.FindFirst("sub")?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return Guid.Parse(sub!);
     }
 }
 
