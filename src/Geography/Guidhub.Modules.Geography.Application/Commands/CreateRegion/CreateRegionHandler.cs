@@ -34,7 +34,7 @@ public sealed class CreateRegionHandler : IRequestHandler<CreateRegionCommand, G
         string normalizedName = GeographyNormalizer.Normalize(name);
 
         bool duplicate = await _db.Regions
-            .AnyAsync(r => r.CountryId == request.CountryId && r.NormalizedName == normalizedName, ct);
+            .AnyAsync(r => r.CountryId == request.CountryId && r.NormalizedName == normalizedName && r.IsActive, ct);
 
         if (duplicate)
             throw new InvalidOperationException("Region with this name already exists in this country.");

@@ -12,9 +12,7 @@ public sealed class RegionConfiguration : IEntityTypeConfiguration<Region>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Name).HasMaxLength(128).IsRequired();
         builder.Property(x => x.NormalizedName).HasMaxLength(128).IsRequired();
-        builder.HasIndex(x => new { x.CountryId, x.NormalizedName }).IsUnique();
 
-        // Частичный уникальный индекс (Postgres специфично, EF это поддерживает)
         builder.HasIndex(x => new { x.CountryId, x.NormalizedName })
             .IsUnique()
             .HasFilter("\"IsActive\" = true");

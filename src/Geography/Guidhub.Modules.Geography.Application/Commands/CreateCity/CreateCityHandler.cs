@@ -34,7 +34,7 @@ public sealed class CreateCityHandler : IRequestHandler<CreateCityCommand, Guid>
         string normalizedName = GeographyNormalizer.Normalize(name);
 
         bool duplicate = await _db.Cities
-            .AnyAsync(c => c.RegionId == request.RegionId && c.NormalizedName == normalizedName, ct);
+    .AnyAsync(c => c.RegionId == request.RegionId && c.NormalizedName == normalizedName && c.IsActive, ct);
 
         if (duplicate)
             throw new InvalidOperationException("City with this name already exists in this region.");
