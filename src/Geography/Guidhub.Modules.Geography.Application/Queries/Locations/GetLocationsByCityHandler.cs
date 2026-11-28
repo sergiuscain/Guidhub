@@ -17,7 +17,7 @@ public sealed class GetLocationsByCityHandler : IRequestHandler<GetLocationsByCi
         return await _db.Locations
             .Where(l => l.CityId == request.CityId && l.IsActive)
             .OrderBy(l => l.Name)
-            .Select(l => new LocationDto(l.Id, l.Name))
+            .Select(l => new LocationDto(l.Id, l.CityId, l.Name, l.Description))
             .ToListAsync(ct);
     }
 }

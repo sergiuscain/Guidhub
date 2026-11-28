@@ -17,7 +17,7 @@ public sealed class GetRegionsByCountryHandler : IRequestHandler<GetRegionsByCou
         return await _db.Regions
             .Where(r => r.CountryId == request.CountryId && r.IsActive)
             .OrderBy(r => r.Name)
-            .Select(r => new RegionDto(r.Id, r.Name))
+            .Select(r => new RegionDto(r.Id, r.CountryId, r.Name))
             .ToListAsync(ct);
     }
 }

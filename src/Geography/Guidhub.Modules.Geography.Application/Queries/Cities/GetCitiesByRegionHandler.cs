@@ -17,7 +17,7 @@ public sealed class GetCitiesByRegionHandler : IRequestHandler<GetCitiesByRegion
         return await _db.Cities
             .Where(c => c.RegionId == request.RegionId && c.IsActive)
             .OrderBy(c => c.Name)
-            .Select(c => new CityDto(c.Id, c.Name))
+            .Select(c => new CityDto(c.Id, c.RegionId, c.Name))
             .ToListAsync(ct);
     }
 }
