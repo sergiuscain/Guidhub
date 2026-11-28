@@ -2,7 +2,9 @@ using Guidhub.Modules.Accounts.Application.Users.Commands.BlockUser;
 using Guidhub.Modules.Accounts.Application.Users.Queries.GetUserRoles;
 using Guidhub.Modules.Admin.Application.Common;
 using Guidhub.Modules.Admin.Domain.Audit;
+using Guidhub.Modules.Geography.Application.Commands.CreateCity;
 using Guidhub.Modules.Geography.Application.Commands.CreateCountry;
+using Guidhub.Modules.Geography.Application.Commands.CreateLocation;
 using Guidhub.Modules.Geography.Application.Commands.CreateRegion;
 using Guidhub.Modules.Geography.Application.Commands.ReviewChangeRequest;
 using Guidhub.Modules.Geography.Application.Queries.GetChangeRequests;
@@ -152,6 +154,30 @@ public static class AdminEndpoints
         .WithSummary("Создать регион")
         .WithDescription("Создает регион вручную (Admin/Moderator). Name от 2 до 128 символов, уникален в рамках страны. 400 при невалидных полях, 404 если страна не найдена, 409 если регион с таким названием уже есть в стране.");
 
+
+        group.MapPost("/cities", async (CreateCityRequest request, IMediator mediator, CancellationToken ct) =>
+        {
+            CreateCityCommand command = new CreateCityCommand(request.RegionId, request.Name ?? string.Empty);
+            Guid cityId = await mediator.Send(command, ct);
+
+            return Results.Ok(new { cityId });
+        })
+        .WithSummary("Создать город")
+        .WithDescription("Создает город вручную (Admin/Moderator). Name от 2 до 128 символов, уникален в рамках региона. 400 при невалидных полях, 404 если регион не найден или неактивен, 409 если город с таким названием уже есть в регионе.");
+
+        group.MapPost("/locations", async (CreateLocationRequest request, ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
+        {
+            Guid userId = principal.GetUserId();
+
+            CreateLocationCommand command = new CreateLocationCommand(userId, request.CityId, request.Name ?? string.Empty, request.Description);
+            Guid locationId = await mediator.Send(command, ct);
+
+            return Results.Ok(new { locationId });
+        })
+        .WithSummary("Создать локацию (админ)")
+        .WithDescription("Создает локацию вручную (Admin/Moderator). Name от 5 до 25 символов, Description до 2000 символов (опционально). 400 при невалидных полях, 404 если город не найден или неактивен, 409 если локация с таким названием уже есть в городе.");
+
+
         return app;
     }
 }
@@ -159,3 +185,7 @@ public static class AdminEndpoints
 public sealed record BlockUserRequest(string Reason);
 public sealed record ReviewRequestDto(bool IsApproved, string? Comment);
 public sealed record CreateRegionRequest(Guid CountryId, string? Name);
+public sealed record CreateCityRequest(Guid RegionId, string? Name);
+public sealed record CreateLocationRequest(Guid CityId, string? Name, string? Description);
+public sealed record CreateCountryRequest(string? Name, string? Code);
+

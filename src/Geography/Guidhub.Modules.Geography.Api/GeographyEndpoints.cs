@@ -115,3 +115,5 @@ public static class GeographyEndpoints
         .WithDescription("Возвращает список заявок, которые оставил текущий пользователь, и их статус (Pending, Approved, Rejected).");
     }
 }
+
+public sealed record CreateLocationRequest(Guid CityId, string? Name, string? Description);
