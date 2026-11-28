@@ -25,12 +25,17 @@ public sealed class CreateLocationHandler : IRequestHandler<CreateLocationComman
         if (name.Length < 5 || name.Length > 25)
             throw new ArgumentException("Location name must be between 5 and 25 characters.");
 
-        // 2. Город существует и активен
+        // 2. Валидация описания: 0..2000 символов (опционально)
+        string? description = request.Description?.Trim();
+        if (description is { Length: > 2000 })
+            throw new ArgumentException("Location description must not exceed 2000 characters.");
+
+        // 3. Город существует и активен
         bool cityExists = await _db.Cities.AnyAsync(c => c.Id == request.CityId && c.IsActive, ct);
         if (!cityExists)
             throw new KeyNotFoundException("City not found or inactive.");
 
-        // 3. Нормализация и проверка дубля в городе
+        // 4. Нормализация и проверка дубля в городе
         string normalizedName = GeographyNormalizer.Normalize(name);
 
         bool duplicate = await _db.Locations
@@ -39,7 +44,7 @@ public sealed class CreateLocationHandler : IRequestHandler<CreateLocationComman
         if (duplicate)
             throw new InvalidOperationException("Location with this name already exists in this city.");
 
-        // 4. Создание
+        // 5. Создание
         DateTime now = DateTime.UtcNow;
         Location location = new Location
         {
@@ -47,7 +52,7 @@ public sealed class CreateLocationHandler : IRequestHandler<CreateLocationComman
             CityId = request.CityId,
             Name = name,
             NormalizedName = normalizedName,
-            Description = request.Description?.Trim(),
+            Description = string.IsNullOrWhiteSpace(description) ? null : description,
             IsActive = true,
             CreatedAt = now,
             UpdatedAt = now
