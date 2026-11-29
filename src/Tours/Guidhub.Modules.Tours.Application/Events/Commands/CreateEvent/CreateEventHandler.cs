@@ -1,20 +1,29 @@
+using Guidhub.Modules.Geography.Application.Queries.ValidateGeography;
 using Guidhub.Modules.Tours.Application.Common;
+using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
-
-namespace Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 
 public sealed class CreateEventHandler : IRequestHandler<CreateEventCommand, Guid>
 {
     private readonly IToursDbContext _db;
+    private readonly IMediator _mediator;
 
-    public CreateEventHandler(IToursDbContext db)
+    public CreateEventHandler(IToursDbContext db, IMediator mediator)
     {
         _db = db;
+        _mediator = mediator;
     }
 
     public async Task<Guid> Handle(CreateEventCommand request, CancellationToken ct)
     {
+        // Валидация географии (существование + активность + иерархия)
+        await _mediator.Send(new ValidateGeographyQuery(
+            request.CountryId,
+            request.RegionId,
+            request.CityId,
+            request.LocationId), ct);
+
         Event @event = new Event
         {
             Id = Guid.NewGuid(),
