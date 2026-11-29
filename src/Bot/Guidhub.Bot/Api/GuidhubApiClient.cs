@@ -292,19 +292,19 @@ public sealed class GuidhubApiClient : IGuidhubApiClient
     }
 
     public Task<ApiResult<List<RegionDto>>> GetRegionsAsync(
-        long telegramId, User? tgUser, int countryId, CancellationToken ct)
+        long telegramId, User? tgUser, Guid countryId, CancellationToken ct)
     {
         return GetListAsync<RegionDto>($"/api/v1/geography/countries/{countryId}/regions", telegramId, tgUser, ct);
     }
 
     public Task<ApiResult<List<CityDto>>> GetCitiesAsync(
-        long telegramId, User? tgUser, int regionId, CancellationToken ct)
+        long telegramId, User? tgUser, Guid regionId, CancellationToken ct)
     {
         return GetListAsync<CityDto>($"/api/v1/geography/regions/{regionId}/cities", telegramId, tgUser, ct);
     }
 
     public Task<ApiResult<List<LocationDto>>> GetLocationsAsync(
-        long telegramId, User? tgUser, int cityId, CancellationToken ct)
+        long telegramId, User? tgUser, Guid cityId, CancellationToken ct)
     {
         return GetListAsync<LocationDto>($"/api/v1/geography/cities/{cityId}/locations", telegramId, tgUser, ct);
     }

@@ -152,20 +152,20 @@ public sealed class CreateEventConversation : IConversationHandler
 
         switch (action)
         {
-            case "country" when parts.Length >= 3 && int.TryParse(parts[2], out int countryId):
+            case "country" when parts.Length >= 3 && Guid.TryParse(parts[2], out Guid countryId):
                 state.Data["countryId"] = countryId;
                 state.Data["countryName"] = parts.Length >= 4 ? parts[3] : null;
                 state.Step = StepRegion;
                 await SendRegionPickerAsync(bot, chatId, msgId, cb.From.Id, state, countryId, ct);
                 return;
 
-            case "region" when parts.Length >= 3 && int.TryParse(parts[2], out int regionId):
+            case "region" when parts.Length >= 3 && Guid.TryParse(parts[2], out Guid regionId):
                 state.Data["regionId"] = regionId;
                 state.Step = StepCity;
                 await SendCityPickerAsync(bot, chatId, msgId, cb.From.Id, state, regionId, ct);
                 return;
 
-            case "city" when parts.Length >= 3 && int.TryParse(parts[2], out int cityId):
+            case "city" when parts.Length >= 3 && Guid.TryParse(parts[2], out Guid cityId):
                 state.Data["cityId"] = cityId;
                 state.Step = StepLocation;
                 await SendLocationPickerAsync(bot, chatId, msgId, cb.From.Id, state, cityId, ct);
@@ -226,17 +226,17 @@ public sealed class CreateEventConversation : IConversationHandler
                 return;
             case StepCity:
                 state.Step = StepRegion;
-                int countryId = (int)(state.Data["countryId"] ?? 0);
+                Guid countryId = (Guid)(state.Data["countryId"] ?? 0);
                 await SendRegionPickerAsync(bot, chatId, msgId, from.Id, state, countryId, ct);
                 return;
             case StepLocation:
                 state.Step = StepCity;
-                int regionId = (int)(state.Data["regionId"] ?? 0);
+                Guid regionId = (Guid)(state.Data["regionId"] ?? 0);
                 await SendCityPickerAsync(bot, chatId, msgId, from.Id, state, regionId, ct);
                 return;
             case StepPaymentType:
                 state.Step = StepLocation;
-                int cityId = (int)(state.Data["cityId"] ?? 0);
+                Guid cityId = (Guid)(state.Data["cityId"] ?? 0);
                 await SendLocationPickerAsync(bot, chatId, msgId, from.Id, state, cityId, ct);
                 return;
         }
@@ -272,7 +272,7 @@ public sealed class CreateEventConversation : IConversationHandler
     }
 
     private async Task SendRegionPickerAsync(
-        ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, int countryId, CancellationToken ct)
+        ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, Guid countryId, CancellationToken ct)
     {
         ApiResult<List<RegionDto>> r = await _api.GetRegionsAsync(telegramId, null, countryId, ct);
         if (!r.IsSuccess || r.Value is null) { await EditAsync(bot, chatId, msgId, $"Ошибка: {r.Error}", null, ct); return; }
@@ -285,7 +285,7 @@ public sealed class CreateEventConversation : IConversationHandler
     }
 
     private async Task SendCityPickerAsync(
-        ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, int regionId, CancellationToken ct)
+        ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, Guid regionId, CancellationToken ct)
     {
         ApiResult<List<CityDto>> r = await _api.GetCitiesAsync(telegramId, null, regionId, ct);
         if (!r.IsSuccess || r.Value is null) { await EditAsync(bot, chatId, msgId, $"Ошибка: {r.Error}", null, ct); return; }
@@ -298,7 +298,7 @@ public sealed class CreateEventConversation : IConversationHandler
     }
 
     private async Task SendLocationPickerAsync(
-        ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, int cityId, CancellationToken ct)
+        ITelegramBotClient bot, long chatId, int msgId, long telegramId, ConversationState state, Guid cityId, CancellationToken ct)
     {
         ApiResult<List<LocationDto>> r = await _api.GetLocationsAsync(telegramId, null, cityId, ct);
         if (!r.IsSuccess || r.Value is null) { await EditAsync(bot, chatId, msgId, $"Ошибка: {r.Error}", null, ct); return; }
@@ -359,9 +359,9 @@ public sealed class CreateEventConversation : IConversationHandler
     {
         // Собираем CreateEventRequest из Data
         CreateEventRequest req = new CreateEventRequest(
-            CountryId: (int)(state.Data["countryId"] ?? 0),
-            RegionId: (int)(state.Data["regionId"] ?? 0),
-            CityId: (int)(state.Data["cityId"] ?? 0),
+            CountryId: (Guid)(state.Data["countryId"] ?? 0),
+            RegionId: (Guid)(state.Data["regionId"] ?? 0),
+            CityId: (Guid)(state.Data["cityId"] ?? 0),
             LocationId: (Guid)(state.Data["locationId"] ?? Guid.Empty),
             Title: (string)(state.Data[StepTitle] ?? ""),
             Description: (string)(state.Data[StepDescription] ?? ""),

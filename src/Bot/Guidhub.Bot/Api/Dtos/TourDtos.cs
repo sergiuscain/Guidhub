@@ -15,9 +15,9 @@ public sealed record GuideEventListItemDto(
 public sealed record EventDto(
     [property: JsonPropertyName("id")] Guid Id,
     [property: JsonPropertyName("guideId")] Guid GuideId,
-    [property: JsonPropertyName("countryId")] int CountryId,
-    [property: JsonPropertyName("regionId")] int RegionId,
-    [property: JsonPropertyName("cityId")] int CityId,
+    [property: JsonPropertyName("countryId")] Guid CountryId,
+    [property: JsonPropertyName("regionId")] Guid RegionId,
+    [property: JsonPropertyName("cityId")] Guid CityId,
     [property: JsonPropertyName("locationId")] Guid LocationId,
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("description")] string Description,
@@ -33,9 +33,9 @@ public sealed record EventDto(
 // Тело POST /tours/events. currency НЕ передаём — бэк ставит RUB.
 // prepaymentAmount — только для paymentType=Prepayment, в рублях.
 public sealed record CreateEventRequest(
-    [property: JsonPropertyName("countryId")] int CountryId,
-    [property: JsonPropertyName("regionId")] int RegionId,
-    [property: JsonPropertyName("cityId")] int CityId,
+    [property: JsonPropertyName("countryId")] Guid CountryId,
+    [property: JsonPropertyName("regionId")] Guid RegionId,
+    [property: JsonPropertyName("cityId")] Guid CityId,
     [property: JsonPropertyName("locationId")] Guid LocationId,
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("description")] string Description,

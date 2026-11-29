@@ -60,18 +60,18 @@ public sealed class GeographyCallbackHandler : ICallbackHandler
                 await EditCountriesAsync(bot, chatId, msgId, from, ct);
                 break;
 
-            case "country" when args.Length >= 2 && int.TryParse(args[1], out int countryId):
+            case "country" when args.Length >= 2 && Guid.TryParse(args[1], out Guid countryId):
                 await EditRegionsAsync(bot, chatId, msgId, from, countryId, ct);
                 break;
 
-            case "region" when args.Length >= 3 && int.TryParse(args[1], out int regionId) && int.TryParse(args[2], out int countryIdFromRegion):
+            case "region" when args.Length >= 3 && Guid.TryParse(args[1], out Guid regionId) && Guid.TryParse(args[2], out Guid countryIdFromRegion):
                 await EditCitiesAsync(bot, chatId, msgId, from, regionId, countryIdFromRegion, ct);
                 break;
 
             case "city" when args.Length >= 4
-                && int.TryParse(args[1], out int cityId)
-                && int.TryParse(args[2], out int regionIdFromCity)
-                && int.TryParse(args[3], out int countryIdFromCity):
+                && Guid.TryParse(args[1], out Guid cityId)
+                && Guid.TryParse(args[2], out Guid regionIdFromCity)
+                && Guid.TryParse(args[3], out Guid countryIdFromCity):
                 await EditLocationsAsync(bot, chatId, msgId, from, cityId, regionIdFromCity, countryIdFromCity, ct);
                 break;
 
@@ -95,10 +95,10 @@ public sealed class GeographyCallbackHandler : ICallbackHandler
             case "countries":
                 await EditCountriesAsync(bot, chatId, msgId, from, ct);
                 return;
-            case "regions" when args.Length >= 3 && int.TryParse(args[2], out int cid):
+            case "regions" when args.Length >= 3 && Guid.TryParse(args[2], out Guid cid):
                 await EditRegionsAsync(bot, chatId, msgId, from, cid, ct);
                 return;
-            case "cities" when args.Length >= 4 && int.TryParse(args[2], out int rid) && int.TryParse(args[3], out int cid2):
+            case "cities" when args.Length >= 4 && Guid.TryParse(args[2], out Guid rid) && Guid.TryParse(args[3], out Guid cid2):
                 await EditCitiesAsync(bot, chatId, msgId, from, rid, cid2, ct);
                 return;
             default:
@@ -133,7 +133,7 @@ public sealed class GeographyCallbackHandler : ICallbackHandler
     }
 
     private async Task EditRegionsAsync(
-        ITelegramBotClient bot, long chatId, int msgId, User from, int countryId, CancellationToken ct)
+        ITelegramBotClient bot, long chatId, int msgId, User from, Guid countryId, CancellationToken ct)
     {
         ApiResult<List<RegionDto>> r = await _api.GetRegionsAsync(from.Id, from, countryId, ct);
         if (!r.IsSuccess || r.Value is null)
@@ -159,7 +159,7 @@ public sealed class GeographyCallbackHandler : ICallbackHandler
 
     private async Task EditCitiesAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from,
-        int regionId, int countryId, CancellationToken ct)
+        Guid regionId, Guid countryId, CancellationToken ct)
     {
         ApiResult<List<CityDto>> r = await _api.GetCitiesAsync(from.Id, from, regionId, ct);
         if (!r.IsSuccess || r.Value is null)
@@ -190,7 +190,7 @@ public sealed class GeographyCallbackHandler : ICallbackHandler
 
     private async Task EditLocationsAsync(
         ITelegramBotClient bot, long chatId, int msgId, User from,
-        int cityId, int regionId, int countryId, CancellationToken ct)
+        Guid cityId, Guid regionId, Guid countryId, CancellationToken ct)
     {
         ApiResult<List<LocationDto>> r = await _api.GetLocationsAsync(from.Id, from, cityId, ct);
         if (!r.IsSuccess || r.Value is null)

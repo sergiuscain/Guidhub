@@ -5,9 +5,9 @@ namespace Guidhub.Modules.Tours.Domain.Events;
 public sealed class Event : Entity
 {
     public Guid GuideId { get; set; }
-    public int CountryId { get; set; }
-    public int RegionId { get; set; }
-    public int CityId { get; set; }
+    public Guid CountryId { get; set; }
+    public Guid RegionId { get; set; }
+    public Guid CityId { get; set; }
     public Guid LocationId { get; set; }
 
     public string Title { get; set; } = default!;

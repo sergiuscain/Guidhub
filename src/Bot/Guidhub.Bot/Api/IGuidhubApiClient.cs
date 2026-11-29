@@ -20,9 +20,9 @@ public interface IGuidhubApiClient
     Task<ApiResult> BecomeGuideAsync(long telegramId, User? tgUser, BecomeGuideRequest request, CancellationToken ct);
 
     Task<ApiResult<List<CountryDto>>> GetCountriesAsync(long telegramId, User? tgUser, CancellationToken ct);
-    Task<ApiResult<List<RegionDto>>> GetRegionsAsync(long telegramId, User? tgUser, int countryId, CancellationToken ct);
-    Task<ApiResult<List<CityDto>>> GetCitiesAsync(long telegramId, User? tgUser, int regionId, CancellationToken ct);
-    Task<ApiResult<List<LocationDto>>> GetLocationsAsync(long telegramId, User? tgUser, int cityId, CancellationToken ct);
+    Task<ApiResult<List<RegionDto>>> GetRegionsAsync(long telegramId, User? tgUser, Guid countryId, CancellationToken ct);
+    Task<ApiResult<List<CityDto>>> GetCitiesAsync(long telegramId, User? tgUser, Guid regionId, CancellationToken ct);
+    Task<ApiResult<List<LocationDto>>> GetLocationsAsync(long telegramId, User? tgUser, Guid cityId, CancellationToken ct);
     Task<ApiResult<List<GuideEventListItemDto>>> GetMyEventsAsync(long telegramId, User? tgUser, Guid guideId, CancellationToken ct);
     Task<ApiResult<EventDto>> GetEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);
     Task<ApiResult> PublishEventAsync(long telegramId, User? tgUser, Guid eventId, CancellationToken ct);

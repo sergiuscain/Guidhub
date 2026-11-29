@@ -3,9 +3,9 @@ using Guidhub.Modules.Tours.Domain.Events;
 namespace Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
 
 public sealed record CreateEventRequest(
-    int CountryId,
-    int RegionId,
-    int CityId,
+    Guid CountryId,
+    Guid RegionId,
+    Guid CityId,
     Guid LocationId,
     string Title,
     string Description,
