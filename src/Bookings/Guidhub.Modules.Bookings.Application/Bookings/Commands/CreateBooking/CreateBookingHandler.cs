@@ -1,8 +1,10 @@
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
 using Guidhub.Modules.Slots.Application.Queries.CheckSlotAvailability;
+using Guidhub.Modules.Slots.Application.Queries.GetSlotStartTime;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetEventPaymentInfo;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetEventPrice;
+using Guidhub.Modules.Tours.Application.Events.Queries.GetEventTitle;
 using Guidhub.Modules.Tours.Domain.Events;
 using MediatR;
 
@@ -33,6 +35,8 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
         // Получаем цену и инфу об оплате
         decimal eventPrice = await _mediator.Send(new GetEventPriceQuery(request.EventId), ct);
         EventPaymentInfoDto paymentInfo = await _mediator.Send(new GetEventPaymentInfoQuery(request.EventId), ct);
+        string eventTitle = await _mediator.Send(new GetEventTitleQuery(request.EventId), ct);
+        DateTime slotStartTime = await _mediator.Send(new GetSlotStartTimeQuery(request.SlotId), ct);
 
         decimal totalPrice = eventPrice * (request.AdultsCount + request.ChildrenCount);
 
@@ -56,6 +60,8 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
             EventId = request.EventId,
             GuideId = request.GuideId,
             ClientUserId = request.ClientUserId,
+            EventTitle = eventTitle,
+            SlotStartTime = slotStartTime,
             AdultsCount = request.AdultsCount,
             ChildrenCount = request.ChildrenCount,
             Phone = request.Phone,

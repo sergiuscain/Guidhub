@@ -9,6 +9,10 @@ public sealed class Booking : Entity
     public Guid GuideId { get; set; }
     public Guid ClientUserId { get; set; }
 
+    // Снапшот на момент брони
+    public string EventTitle { get; set; } = default!;
+    public DateTime SlotStartTime { get; set; }
+
     public int AdultsCount { get; set; }
     public int ChildrenCount { get; set; }
     public string Phone { get; set; } = default!;

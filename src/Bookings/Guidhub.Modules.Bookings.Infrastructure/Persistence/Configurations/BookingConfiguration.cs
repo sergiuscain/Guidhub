@@ -11,6 +11,9 @@ public sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.ToTable("bookings");
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.EventTitle).HasMaxLength(256).IsRequired();
+        builder.Property(x => x.SlotStartTime).IsRequired();
+
         builder.Property(x => x.Phone).HasMaxLength(32).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.CancelledBy).HasConversion<string>().HasMaxLength(16);
