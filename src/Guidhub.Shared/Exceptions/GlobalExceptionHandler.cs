@@ -24,6 +24,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             KeyNotFoundException ex => (StatusCodes.Status404NotFound, ex.Message),
             InvalidOperationException ex => (StatusCodes.Status409Conflict, ex.Message),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized."),
+            ForbiddenException ex => (StatusCodes.Status403Forbidden, ex.Message),
             _ => (StatusCodes.Status500InternalServerError, "Internal server error.")
         };
 

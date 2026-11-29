@@ -1,3 +1,4 @@
+using Guidhub.Modules.Accounts.Application.Guides.Queries.CheckUserIsGuide;
 using Guidhub.Modules.Geography.Application.Queries.ValidateGeography;
 using Guidhub.Modules.Tours.Application.Common;
 using Guidhub.Modules.Tours.Application.Events.Commands.CreateEvent;
@@ -17,7 +18,10 @@ public sealed class CreateEventHandler : IRequestHandler<CreateEventCommand, Gui
 
     public async Task<Guid> Handle(CreateEventCommand request, CancellationToken ct)
     {
-        // Валидация географии (существование + активность + иерархия)
+        // 1. Пользователь — активный гид?
+        await _mediator.Send(new CheckUserIsGuideQuery(request.GuideId), ct);
+
+        // 2. География валидна (существование + активность + иерархия)?
         await _mediator.Send(new ValidateGeographyQuery(
             request.CountryId,
             request.RegionId,
