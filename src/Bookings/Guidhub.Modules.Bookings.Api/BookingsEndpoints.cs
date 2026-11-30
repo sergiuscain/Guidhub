@@ -1,5 +1,4 @@
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.ApproveBooking;
-using Guidhub.Modules.Bookings.Application.Bookings.Commands.CancelBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
 using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetGuideBookings;
@@ -29,7 +28,7 @@ public static class BookingsEndpoints
         {
             Guid clientUserId = principal.GetUserId();
             CreateBookingCommand command = new CreateBookingCommand(
-                clientUserId, request.SlotId, request.EventId, request.GuideId,
+                clientUserId, request.SlotId, request.EventId,
                 request.AdultsCount, request.ChildrenCount, request.Phone,
                 request.Comment, request.Children
             );
@@ -41,7 +40,6 @@ public static class BookingsEndpoints
 
         clientGroup.MapPost("/{bookingId:guid}/cancel", async (
             Guid bookingId,
-            CancelBookingRequest request,
             ClaimsPrincipal principal,
             IMediator mediator,
             CancellationToken ct) =>
@@ -51,7 +49,7 @@ public static class BookingsEndpoints
             return Results.NoContent();
         })
         .WithSummary("Отменить заявку")
-        .WithDescription("Клиент может отменить заявку до оплаты. Гид может отменить в любой момент.");
+        .WithDescription("Клиент может отменить заявку в статусе Requested. Гид может отменить в любой момент. 404 если бронь не найдена/уже отменена, 403 если чужая, 409 если клиент пытается отменить не-Requested.");
 
         clientGroup.MapGet("/client", async (ClaimsPrincipal principal, IMediator mediator, CancellationToken ct) =>
         {

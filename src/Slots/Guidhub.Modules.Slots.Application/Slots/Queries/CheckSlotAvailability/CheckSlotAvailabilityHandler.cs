@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Guidhub.Modules.Slots.Application.Slots.Queries.CheckSlotAvailability;
 
-public sealed class CheckSlotAvailabilityHandler : IRequestHandler<CheckSlotAvailabilityQuery, bool>
+public sealed class CheckSlotAvailabilityHandler
+    : IRequestHandler<CheckSlotAvailabilityQuery, SlotAvailabilityResult>
 {
     private readonly ISlotsDbContext _db;
 
@@ -15,15 +16,21 @@ public sealed class CheckSlotAvailabilityHandler : IRequestHandler<CheckSlotAvai
         _db = db;
     }
 
-    public async Task<bool> Handle(CheckSlotAvailabilityQuery request, CancellationToken ct)
+    public async Task<SlotAvailabilityResult> Handle(CheckSlotAvailabilityQuery request, CancellationToken ct)
     {
-        Slot? slot = await _db.Slots.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.SlotId, ct);
+        Slot? slot = await _db.Slots.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == request.SlotId, ct);
 
-        if (slot == null) return false;
-        if (slot.Status != SlotStatus.Active) return false;
-        if (slot.StartsAt < DateTime.UtcNow) return false;
+        if (slot is null)
+            throw new KeyNotFoundException("Slot not found.");
+
+        if (slot.Status != SlotStatus.Active)
+            return new SlotAvailabilityResult(false, slot.EventId);
+
+        if (slot.StartsAt < DateTime.UtcNow)
+            return new SlotAvailabilityResult(false, slot.EventId);
 
         int availableSeats = slot.Capacity - slot.BookedCount;
-        return availableSeats >= request.RequestedSeats;
+        return new SlotAvailabilityResult(availableSeats >= request.RequestedSeats, slot.EventId);
     }
 }

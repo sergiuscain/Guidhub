@@ -1,5 +1,6 @@
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
+using Guidhub.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,24 +17,39 @@ public sealed class RejectBookingHandler : IRequestHandler<RejectBookingCommand,
 
     public async Task<Unit> Handle(RejectBookingCommand request, CancellationToken ct)
     {
-        Booking? booking = await _db.Bookings.FirstOrDefaultAsync(
-            b => b.Id == request.BookingId
-              && b.GuideId == request.GuideId
-              && b.Status == BookingStatus.Requested, ct);
+        // 1. Валидация причины
+        string reason = request.Reason?.Trim() ?? string.Empty;
+        if (reason.Length == 0)
+            throw new ArgumentException("Reject reason is required.");
 
-        if (booking == null)
-            throw new InvalidOperationException("Booking not found or already processed.");
+        if (reason.Length > 500)
+            throw new ArgumentException("Reject reason must not exceed 500 characters.");
 
+        // 2. Бронь существует?
+        Booking? booking = await _db.Bookings
+            .FirstOrDefaultAsync(b => b.Id == request.BookingId, ct);
+
+        if (booking is null)
+            throw new KeyNotFoundException("Booking not found.");
+
+        // 3. Бронь принадлежит этому гиду?
+        if (booking.GuideId != request.GuideId)
+            throw new ForbiddenException("You do not own this booking.");
+
+        // 4. Статус позволяет отклонить?
+        if (booking.Status != BookingStatus.Requested)
+            throw new InvalidOperationException("Only bookings in Requested status can be rejected.");
+
+        // 5. Отклонение
         booking.Status = BookingStatus.Rejected;
-        booking.RejectReason = request.Reason;
+        booking.RejectReason = reason;
         booking.RejectedAt = DateTime.UtcNow;
         booking.RejectedByUserId = request.GuideId;
         booking.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
 
-        // TODO: Публикация события BookingRejected
-        // TODO: Отправка уведомления пользователю о том, что его бронирование было отклонено
+        // TODO (следующий сценарий): опубликовать BookingRejectedEvent, уведомить клиента.
         return Unit.Value;
     }
 }

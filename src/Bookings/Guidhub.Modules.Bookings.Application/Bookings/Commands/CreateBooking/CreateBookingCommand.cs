@@ -6,7 +6,6 @@ public sealed record CreateBookingCommand(
     Guid ClientUserId,
     Guid SlotId,
     Guid EventId,
-    Guid GuideId,
     int AdultsCount,
     int ChildrenCount,
     string Phone,

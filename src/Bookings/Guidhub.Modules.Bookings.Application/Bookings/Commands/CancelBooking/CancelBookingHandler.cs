@@ -1,7 +1,7 @@
-using Guidhub.Modules.Accounts.Application.Users.Queries.CheckUserRole;
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
 using Guidhub.Shared.Events;
+using Guidhub.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,41 +10,37 @@ namespace Guidhub.Modules.Bookings.Application.Bookings.Commands.CancelBooking;
 public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand, Unit>
 {
     private readonly IBookingsDbContext _db;
-    private readonly IMediator _mediator;
     private readonly IPublisher _publisher;
 
-    public CancelBookingHandler(IBookingsDbContext db, IMediator mediator, IPublisher publisher)
+    public CancelBookingHandler(IBookingsDbContext db, IPublisher publisher)
     {
         _db = db;
-        _mediator = mediator;
         _publisher = publisher;
     }
 
     public async Task<Unit> Handle(CancelBookingCommand request, CancellationToken ct)
     {
-        // Проверяем, является ли пользователь гидом в базе Accounts
-        bool isGuide = await _mediator.Send(new CheckUserRoleQuery(request.UserId, "Guide"), ct);
+        // 1. Бронь существует?
+        Booking? booking = await _db.Bookings
+            .FirstOrDefaultAsync(b => b.Id == request.BookingId, ct);
 
-        Booking? booking;
+        if (booking is null)
+            throw new KeyNotFoundException("Booking not found.");
 
-        if (isGuide)
-        {
-            // Гид может отменить свою заявку в любом статусе
-            booking = await _db.Bookings.FirstOrDefaultAsync(
-                b => b.Id == request.BookingId && b.GuideId == request.UserId && !b.IsCancelled, ct);
-        }
-        else
-        {
-            // Клиент может отменить только в статусе Requested
-            booking = await _db.Bookings.FirstOrDefaultAsync(
-                b => b.Id == request.BookingId && b.ClientUserId == request.UserId && !b.IsCancelled, ct);
+        // 2. Кто отменяет: гид (владелец) или клиент?
+        bool isGuide = booking.GuideId == request.UserId;
+        bool isClient = booking.ClientUserId == request.UserId;
 
-            if (booking != null && booking.Status != BookingStatus.Requested)
-                throw new InvalidOperationException("You can only cancel a booking while it is in Requested status.");
-        }
+        if (!isGuide && !isClient)
+            throw new ForbiddenException("You do not have permission to cancel this booking.");
 
-        if (booking == null)
-            throw new UnauthorizedAccessException("Booking not found or you don't have permission to cancel it.");
+        // 3. Уже отменена?
+        if (booking.IsCancelled)
+            throw new KeyNotFoundException("Booking not found or already cancelled.");
+
+        // 4. Клиент (не гид) может отменить только в Requested
+        if (isClient && !isGuide && booking.Status != BookingStatus.Requested)
+            throw new InvalidOperationException("You can only cancel a booking while it is in Requested status.");
 
         bool wasApproved = booking.Status == BookingStatus.Approved;
 
@@ -56,7 +52,6 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
 
         await _db.SaveChangesAsync(ct);
 
-        // Публикуем событие для других модулей (Slots, Payments)
         await _publisher.Publish(new BookingCancelledEvent(
             booking.Id,
             booking.SlotId,
@@ -64,7 +59,9 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
             booking.AdultsCount,
             booking.ChildrenCount
         ), ct);
-        // TODO: Обработать событие: например, вернуть слот в доступные, отменить платежи, уведомить пользователя об отменеи т.д.
+
+        // TODO (следующий сценарий): обработка BookingCancelledEvent — вернуть места в слот,
+        // отменить платежи, уведомить стороны.
         return Unit.Value;
     }
 }
