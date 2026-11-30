@@ -7,6 +7,7 @@ using Guidhub.Modules.Tours.Application.Events.Queries.GetEventPaymentInfo;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetEventPrice;
 using Guidhub.Modules.Tours.Application.Events.Queries.GetEventTitle;
 using Guidhub.Modules.Tours.Domain.Events;
+using Guidhub.Shared.Events;
 using MediatR;
 
 namespace Guidhub.Modules.Bookings.Application.Bookings.Commands.CreateBooking;
@@ -15,11 +16,13 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
 {
     private readonly IBookingsDbContext _db;
     private readonly IMediator _mediator;
+    private readonly IPublisher _publisher;
 
-    public CreateBookingHandler(IBookingsDbContext db, IMediator mediator)
+    public CreateBookingHandler(IBookingsDbContext db, IMediator mediator, IPublisher publisher)
     {
         _db = db;
         _mediator = mediator;
+        _publisher = publisher;
     }
 
     public async Task<Guid> Handle(CreateBookingCommand request, CancellationToken ct)
@@ -131,7 +134,16 @@ public sealed class CreateBookingHandler : IRequestHandler<CreateBookingCommand,
         _db.Bookings.Add(booking);
         await _db.SaveChangesAsync(ct);
 
-        // TODO (следующий сценарий): уведомление гида и клиента о новой брони.
+        await _publisher.Publish(new BookingCreatedEvent(
+        booking.Id,
+        booking.SlotId,
+        booking.EventId,
+        booking.GuideId,
+        booking.ClientUserId,
+        booking.AdultsCount,
+        booking.ChildrenCount
+        ), ct);
+
         return booking.Id;
     }
 }
