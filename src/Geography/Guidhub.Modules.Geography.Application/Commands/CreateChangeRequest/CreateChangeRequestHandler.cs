@@ -1,5 +1,6 @@
 using Guidhub.Modules.Geography.Application.Common;
 using Guidhub.Modules.Geography.Domain.ChangeRequests;
+using Guidhub.Shared.Events;
 using MediatR;
 
 namespace Guidhub.Modules.Geography.Application.Commands.CreateChangeRequest;
@@ -7,10 +8,12 @@ namespace Guidhub.Modules.Geography.Application.Commands.CreateChangeRequest;
 public sealed class CreateChangeRequestHandler : IRequestHandler<CreateChangeRequestCommand, Guid>
 {
     private readonly IGeographyDbContext _db;
+    private readonly IPublisher _publisher;
 
-    public CreateChangeRequestHandler(IGeographyDbContext db)
+    public CreateChangeRequestHandler(IGeographyDbContext db, IPublisher publisher)
     {
         _db = db;
+        _publisher = publisher;
     }
 
     public async Task<Guid> Handle(CreateChangeRequestCommand request, CancellationToken ct)
@@ -28,8 +31,14 @@ public sealed class CreateChangeRequestHandler : IRequestHandler<CreateChangeReq
 
         _db.GeographyChangeRequests.Add(changeRequest);
         await _db.SaveChangesAsync(ct);
-        // TODO : Publish event
-        // TODO : Send notification to admin
+
+        await _publisher.Publish(new GeographyChangeRequestCreatedEvent(
+            changeRequest.Id,
+            changeRequest.RequestedByUserId,
+            changeRequest.RequestedText
+        ), ct);
+
+        // TODO: обработчик GeographyChangeRequestCreatedEvent — уведомить админов.
         return changeRequest.Id;
     }
 }

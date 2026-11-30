@@ -1,5 +1,6 @@
 using Guidhub.Modules.Payments.Application.Common;
 using Guidhub.Modules.Payments.Domain.Payments;
+using Guidhub.Shared.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,21 +9,24 @@ namespace Guidhub.Modules.Payments.Application.Payments.Commands.MarkPaymentAsPa
 public sealed class MarkPaymentAsPaidHandler : IRequestHandler<MarkPaymentAsPaidCommand, Unit>
 {
     private readonly IPaymentsDbContext _db;
+    private readonly IPublisher _publisher;
 
-    public MarkPaymentAsPaidHandler(IPaymentsDbContext db)
+    public MarkPaymentAsPaidHandler(IPaymentsDbContext db, IPublisher publisher)
     {
         _db = db;
+        _publisher = publisher;
     }
 
     public async Task<Unit> Handle(MarkPaymentAsPaidCommand request, CancellationToken ct)
     {
-        Payment? payment = await _db.Payments.FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);
+        Payment? payment = await _db.Payments
+            .FirstOrDefaultAsync(p => p.Id == request.PaymentId, ct);
 
         if (payment == null)
-            throw new InvalidOperationException("Payment not found.");
+            throw new KeyNotFoundException("Payment not found.");
 
         if (payment.Status == PaymentStatus.Paid)
-            return Unit.Value; // Уже оплачен
+            return Unit.Value;
 
         if (payment.Status != PaymentStatus.PendingPayment && payment.Status != PaymentStatus.Refunded)
             throw new InvalidOperationException("Only pending or refunded payments can be marked as paid.");
@@ -33,10 +37,12 @@ public sealed class MarkPaymentAsPaidHandler : IRequestHandler<MarkPaymentAsPaid
 
         await _db.SaveChangesAsync(ct);
 
-        // TODO: Публикация события PaymentMarkedPaid (для уведомлений гиду)
-        // Сообщить гиду, что платеж был помечен как оплаченный клиентом
-        // И ожидает подтверждения получения платежа от гида.
+        await _publisher.Publish(new PaymentMarkedPaidEvent(
+            payment.Id,
+            payment.BookingId
+        ), ct);
 
+        // TODO: обработчик PaymentMarkedPaidEvent — уведомить гида (участники через GetBookingParticipantsQuery).
         return Unit.Value;
     }
 }
