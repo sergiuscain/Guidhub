@@ -4,7 +4,5 @@ namespace Guidhub.Shared.Events;
 
 public sealed record PaymentConfirmedEvent(
     Guid PaymentId,
-    Guid BookingId,
-    Guid GuideId,
-    Guid ClientUserId
+    Guid BookingId
 ) : IEvent;
