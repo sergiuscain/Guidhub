@@ -1,6 +1,6 @@
-using Guidhub.Modules.Accounts.Application.Users.Queries.GetUserIdsByRole;
 using Guidhub.Modules.Notifications.Application.Common;
 using Guidhub.Modules.Notifications.Domain.Logs;
+using Guidhub.Shared.Contracts.Accounts;
 using Guidhub.Shared.Events;
 using MediatR;
 using System.Text.Json;

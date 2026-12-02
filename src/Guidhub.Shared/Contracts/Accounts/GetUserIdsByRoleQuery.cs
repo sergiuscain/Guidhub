@@ -1,5 +1,5 @@
 using MediatR;
 
-namespace Guidhub.Modules.Accounts.Application.Users.Queries.GetUserIdsByRole;
+namespace Guidhub.Shared.Contracts.Accounts;
 
 public sealed record GetUserIdsByRoleQuery(string RoleName) : IRequest<List<Guid>>;

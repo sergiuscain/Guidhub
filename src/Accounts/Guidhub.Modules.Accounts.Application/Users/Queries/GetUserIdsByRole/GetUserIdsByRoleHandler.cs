@@ -1,4 +1,5 @@
 using Guidhub.Modules.Accounts.Application.Common;
+using Guidhub.Shared.Contracts.Accounts;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
