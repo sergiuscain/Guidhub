@@ -1,6 +1,8 @@
 using Guidhub.Modules.Payments.Application.Common;
 using Guidhub.Modules.Payments.Domain.Payments;
+using Guidhub.Shared.Contracts.Bookings;
 using Guidhub.Shared.Events;
+using Guidhub.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,11 +12,13 @@ public sealed class MarkPaymentAsRefundedHandler : IRequestHandler<MarkPaymentAs
 {
     private readonly IPaymentsDbContext _db;
     private readonly IPublisher _publisher;
+    private readonly IMediator _mediator;
 
-    public MarkPaymentAsRefundedHandler(IPaymentsDbContext db, IPublisher publisher)
+    public MarkPaymentAsRefundedHandler(IPaymentsDbContext db, IPublisher publisher, IMediator mediator)
     {
         _db = db;
         _publisher = publisher;
+        _mediator = mediator;
     }
 
     public async Task<Unit> Handle(MarkPaymentAsRefundedCommand request, CancellationToken ct)
@@ -27,6 +31,19 @@ public sealed class MarkPaymentAsRefundedHandler : IRequestHandler<MarkPaymentAs
 
         if (payment.Status == PaymentStatus.Refunded)
             return Unit.Value;
+
+        // Проверка прав: клиент/гид — только своя бронь; Admin/Moderator — без проверки
+        if (request.MarkedBy == RefundedMarkedBy.Client || request.MarkedBy == RefundedMarkedBy.Guide)
+        {
+            BookingParticipantsDto participants = await _mediator.Send(
+                new GetBookingParticipantsQuery(payment.BookingId), ct);
+
+            if (request.MarkedBy == RefundedMarkedBy.Client && participants.ClientUserId != request.UserId)
+                throw new ForbiddenException("You do not have permission to mark this payment as refunded.");
+
+            if (request.MarkedBy == RefundedMarkedBy.Guide && participants.GuideId != request.UserId)
+                throw new ForbiddenException("You do not have permission to mark this payment as refunded.");
+        }
 
         if (request.MarkedBy == RefundedMarkedBy.Client &&
             payment.Status != PaymentStatus.Confirmed &&

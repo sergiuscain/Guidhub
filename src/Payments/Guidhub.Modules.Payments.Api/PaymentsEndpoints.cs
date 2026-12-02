@@ -73,6 +73,19 @@ public static class PaymentsEndpoints
         .WithSummary("Гид: Подтвердить получение денег")
         .WithDescription("Гид подтверждает, что деньги действительно пришли. Статус платежа становится Confirmed.");
 
+        guideGroup.MapPost("/{paymentId:guid}/mark-refunded", async (
+            Guid paymentId,
+            ClaimsPrincipal principal,
+            IMediator mediator,
+            CancellationToken ct) =>
+        {
+            Guid userId = principal.GetUserId();
+            await mediator.Send(new MarkPaymentAsRefundedCommand(paymentId, userId, RefundedMarkedBy.Guide), ct);
+            return Results.NoContent();
+        })
+        .WithSummary("Гид: Отметить возврат средств")
+        .WithDescription("Гид подтверждает, что вернул деньги клиенту. 403 если платёж не относится к брони гида.");
+
         return app;
     }
 }

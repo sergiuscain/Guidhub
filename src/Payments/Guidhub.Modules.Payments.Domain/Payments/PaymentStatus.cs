@@ -13,6 +13,7 @@ public enum PaymentStatus
 public enum RefundedMarkedBy
 {
     Client,
+    Guide,
     Moderator,
     Admin
 }
