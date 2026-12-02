@@ -62,7 +62,6 @@ public sealed class ApproveBookingHandler : IRequestHandler<ApproveBookingComman
             booking.AmountToPay
         ), ct);
 
-        // TODO (следующий сценарий): обработчик BookingApprovedEvent — уведомить клиента, создать платёж.
         return Unit.Value;
     }
 }

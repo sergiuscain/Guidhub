@@ -48,7 +48,6 @@ public sealed class MarkPaymentAsRefundedHandler : IRequestHandler<MarkPaymentAs
             request.MarkedBy.ToString()
         ), ct);
 
-        // TODO: обработчик PaymentRefundedEvent — уведомить пользователя о возврате (участники через GetBookingParticipantsQuery).
         return Unit.Value;
     }
 }

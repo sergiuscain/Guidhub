@@ -54,7 +54,6 @@ public sealed class ConfirmPaymentHandler : IRequestHandler<ConfirmPaymentComman
             payment.BookingId
         ), ct);
 
-        // TODO: обработчик PaymentConfirmedEvent — уведомить клиента (участники через GetBookingParticipantsQuery).
         return Unit.Value;
     }
 }

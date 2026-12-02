@@ -38,7 +38,6 @@ public sealed class CreateChangeRequestHandler : IRequestHandler<CreateChangeReq
             changeRequest.RequestedText
         ), ct);
 
-        // TODO: обработчик GeographyChangeRequestCreatedEvent — уведомить админов.
         return changeRequest.Id;
     }
 }

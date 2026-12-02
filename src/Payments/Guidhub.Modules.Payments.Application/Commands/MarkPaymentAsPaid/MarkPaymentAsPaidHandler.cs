@@ -42,7 +42,6 @@ public sealed class MarkPaymentAsPaidHandler : IRequestHandler<MarkPaymentAsPaid
             payment.BookingId
         ), ct);
 
-        // TODO: обработчик PaymentMarkedPaidEvent — уведомить гида (участники через GetBookingParticipantsQuery).
         return Unit.Value;
     }
 }

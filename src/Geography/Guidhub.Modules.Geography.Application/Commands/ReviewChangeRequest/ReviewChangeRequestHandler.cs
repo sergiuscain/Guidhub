@@ -43,7 +43,6 @@ public sealed class ReviewChangeRequestHandler : IRequestHandler<ReviewChangeReq
             changeRequest.ModeratorComment
         ), ct);
 
-        // TODO: обработчик GeographyChangeRequestReviewedEvent — уведомить пользователя.
         return Unit.Value;
     }
 }

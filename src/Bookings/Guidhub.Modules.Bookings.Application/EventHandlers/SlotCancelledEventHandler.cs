@@ -37,9 +37,5 @@ public sealed class SlotCancelledEventHandler : INotificationHandler<SlotCancell
         }
 
         await _db.SaveChangesAsync(ct);
-
-        // TODO (следующий сценарий): для каждой отменённой Approved-брони — инициировать возврат (Payments),
-        // уведомить клиента и гида (Notifications) через публикацию BookingCancelledEvent
-        // (WasApproved = true для тех, что были Approved).
     }
 }

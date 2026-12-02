@@ -60,8 +60,6 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
             booking.ChildrenCount
         ), ct);
 
-        // TODO (следующий сценарий): обработка BookingCancelledEvent — вернуть места в слот,
-        // отменить платежи, уведомить стороны.
         return Unit.Value;
     }
 }
