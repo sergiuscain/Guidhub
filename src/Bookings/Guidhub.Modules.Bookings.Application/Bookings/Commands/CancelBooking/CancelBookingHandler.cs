@@ -1,5 +1,6 @@
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
+using Guidhub.Shared.Contracts.Payments;
 using Guidhub.Shared.Events;
 using Guidhub.Shared.Exceptions;
 using MediatR;
@@ -11,11 +12,13 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
 {
     private readonly IBookingsDbContext _db;
     private readonly IPublisher _publisher;
+    private readonly IMediator _mediator;
 
-    public CancelBookingHandler(IBookingsDbContext db, IPublisher publisher)
+    public CancelBookingHandler(IBookingsDbContext db, IPublisher publisher, IMediator mediator)
     {
         _db = db;
         _publisher = publisher;
+        _mediator = mediator;
     }
 
     public async Task<Unit> Handle(CancelBookingCommand request, CancellationToken ct)
@@ -52,6 +55,13 @@ public sealed class CancelBookingHandler : IRequestHandler<CancelBookingCommand,
 
         await _db.SaveChangesAsync(ct);
 
+        // 5. Если бронь была Approved — отменить неоплаченный платёж
+        if (wasApproved)
+        {
+            await _mediator.Send(new CancelPaymentByBookingCommand(booking.Id), ct);
+        }
+
+        // 6. Событие — уведомить стороны
         await _publisher.Publish(new BookingCancelledEvent(
             booking.Id,
             booking.SlotId,
