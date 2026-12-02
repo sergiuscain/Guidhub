@@ -1,4 +1,5 @@
 using Guidhub.Modules.Bookings.Application.Common;
+using Guidhub.Shared.Contracts.Bookings;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 

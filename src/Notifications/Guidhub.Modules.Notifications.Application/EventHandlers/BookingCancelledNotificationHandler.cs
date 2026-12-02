@@ -1,6 +1,6 @@
-using Guidhub.Modules.Bookings.Application.Bookings.Queries.GetBookingParticipants;
 using Guidhub.Modules.Notifications.Application.Common;
 using Guidhub.Modules.Notifications.Domain.Logs;
+using Guidhub.Shared.Contracts.Bookings;
 using Guidhub.Shared.Events;
 using MediatR;
 using System.Text.Json;

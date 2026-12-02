@@ -1,6 +1,6 @@
 using MediatR;
 
-namespace Guidhub.Modules.Bookings.Application.Bookings.Queries.GetBookingParticipants;
+namespace Guidhub.Shared.Contracts.Bookings;
 
 public sealed record BookingParticipantsDto(Guid GuideId, Guid ClientUserId);
 
