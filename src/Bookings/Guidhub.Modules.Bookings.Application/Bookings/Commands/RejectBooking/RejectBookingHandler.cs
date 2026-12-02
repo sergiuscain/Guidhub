@@ -1,5 +1,6 @@
 using Guidhub.Modules.Bookings.Application.Common;
 using Guidhub.Modules.Bookings.Domain.Bookings;
+using Guidhub.Shared.Events;
 using Guidhub.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +10,12 @@ namespace Guidhub.Modules.Bookings.Application.Bookings.Commands.RejectBooking;
 public sealed class RejectBookingHandler : IRequestHandler<RejectBookingCommand, Unit>
 {
     private readonly IBookingsDbContext _db;
+    private readonly IPublisher _publisher;
 
-    public RejectBookingHandler(IBookingsDbContext db)
+    public RejectBookingHandler(IBookingsDbContext db, IPublisher publisher)
     {
         _db = db;
+        _publisher = publisher;
     }
 
     public async Task<Unit> Handle(RejectBookingCommand request, CancellationToken ct)
@@ -48,6 +51,16 @@ public sealed class RejectBookingHandler : IRequestHandler<RejectBookingCommand,
         booking.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
+
+        // 6. Событие — уведомить клиента
+        await _publisher.Publish(new BookingRejectedEvent(
+            booking.Id,
+            booking.SlotId,
+            booking.EventId,
+            booking.GuideId,
+            booking.ClientUserId,
+            reason
+        ), ct);
 
         return Unit.Value;
     }
