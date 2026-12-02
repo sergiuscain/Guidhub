@@ -1,6 +1,8 @@
 using Guidhub.Modules.Payments.Application.Common;
 using Guidhub.Modules.Payments.Domain.Payments;
+using Guidhub.Shared.Contracts.Bookings;
 using Guidhub.Shared.Events;
+using Guidhub.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,11 +12,13 @@ public sealed class ConfirmPaymentHandler : IRequestHandler<ConfirmPaymentComman
 {
     private readonly IPaymentsDbContext _db;
     private readonly IPublisher _publisher;
+    private readonly IMediator _mediator;
 
-    public ConfirmPaymentHandler(IPaymentsDbContext db, IPublisher publisher)
+    public ConfirmPaymentHandler(IPaymentsDbContext db, IPublisher publisher, IMediator mediator)
     {
         _db = db;
         _publisher = publisher;
+        _mediator = mediator;
     }
 
     public async Task<Unit> Handle(ConfirmPaymentCommand request, CancellationToken ct)
@@ -30,6 +34,13 @@ public sealed class ConfirmPaymentHandler : IRequestHandler<ConfirmPaymentComman
 
         if (payment.Status != PaymentStatus.Paid && payment.Status != PaymentStatus.PendingPayment)
             throw new InvalidOperationException("Payment cannot be confirmed in current status.");
+
+        // Проверка владения: гид должен быть владельцем брони, к которой привязан платёж
+        BookingParticipantsDto participants = await _mediator.Send(
+            new GetBookingParticipantsQuery(payment.BookingId), ct);
+
+        if (participants.GuideId != request.GuideId)
+            throw new ForbiddenException("You do not own this payment.");
 
         payment.Status = PaymentStatus.Confirmed;
         payment.GuideConfirmedAt = DateTime.UtcNow;
